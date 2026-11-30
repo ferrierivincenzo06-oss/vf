@@ -568,7 +568,9 @@ function itemOn(raw, date){
     const tag = strip(m[1].trim().toLowerCase());
     const alt = tag.match(/^alterna(?:\s+([ab]))?$/);
     const from = tag.match(/^dal\s+(\d{4}-\d{2}-\d{2})$/);
+    const to = tag.match(/^fino\s+(\d{4}-\d{2}-\d{2})$/);
     if (from){ if (date < from[1]) ok = false; }
+    else if (to){ if (date > to[1]) ok = false; }
     else if (alt){ if ((alt[1] || 'a').toUpperCase() !== par) ok = false; }
     else {
       const ds = tag.split(/[\s,]+/).filter(Boolean);
@@ -622,11 +624,13 @@ const ALT_ANCHOR = '2026-11-16';
 function weekParity(ws){ return Math.round((parseD(ws) - parseD(ALT_ANCHOR)) / (7*864e5)) % 2 === 0 ? 'A' : 'B'; }
 function visibleItems(list, ws){
   const p = weekParity(ws);
-  return (list || []).map((raw, idx) => {
+  return (list || []).map((raw0, idx) => {
+    let raw = raw0, until = null; const f = raw.match(/\s*\[fino\s+(\d{4}-\d{2}-\d{2})\]\s*$/i);
+    if (f){ until = f[1]; raw = raw.replace(f[0], '').trim(); }
     const m = raw.match(/\s*\[alterna(?:\s+([AB]))?\]\s*$/i);
-    if (!m) return {text: raw, alt: false, idx};
-    return {text: raw.replace(m[0], '').trim(), alt: true, on: (m[1] || 'A').toUpperCase(), idx};
-  }).filter(x => !x.alt || x.on === p);
+    if (!m) return {text: raw, alt: false, idx, until};
+    return {text: raw.replace(m[0], '').trim(), alt: true, on: (m[1] || 'A').toUpperCase(), idx, until};
+  }).filter(x => (!x.alt || x.on === p) && !(x.until && ws > x.until));
 }
 function weekGroups(w, ws){
   const order = [1,2,3,4,5,'w',6,0]; const out = [];
@@ -1445,7 +1449,7 @@ function sheetRoutine(s){
   b += '<textarea class="field" id="routineText" style="min-height:340px" data-focus="routineText">'+esc(val)+'</textarea>';
   b += k === 'week'
     ? '<div class="help">Sotto “IMPEGNI FISSI” metti le cose da fare una volta a settimana, una per riga. Aggiungi [alterna] in fondo a una voce per farla comparire una settimana sì e una no ([alterna B] per le settimane opposte).</div>'
-    : '<div class="help">Una voce per riga. Una riga vuota separa i gruppi. Una riga che inizia con # diventa il titolo di un gruppo (es. # NO DIPENDENZE).<br>In fondo a una voce puoi aggiungere: <b>[lun mer]</b> per farla comparire solo in quei giorni (lun mar mer gio ven sab dom); <b>[alterna A]</b> per le settimane del 16 nov, 30 nov… oppure <b>[alterna B]</b> per quelle del 23 nov, 7 dic… Si possono combinare: PULIZIA CASA [sab] [alterna B].<br><b>[dal 2027-02-01]</b> fa comparire la voce solo da quella data in poi.</div>';
+    : '<div class="help">Una voce per riga. Una riga vuota separa i gruppi. Una riga che inizia con # diventa il titolo di un gruppo (es. # NO DIPENDENZE).<br>In fondo a una voce puoi aggiungere: <b>[lun mer]</b> per farla comparire solo in quei giorni (lun mar mer gio ven sab dom); <b>[alterna A]</b> per le settimane del 16 nov, 30 nov… oppure <b>[alterna B]</b> per quelle del 23 nov, 7 dic… Si possono combinare: PULIZIA CASA [sab] [alterna B].<br><b>[dal 2027-02-01]</b> fa comparire la voce solo da quella data in poi. <b>[fino 2026-12-20]</b> la fa comparire solo fino a quella data (vale anche per gli impegni fissi).</div>';
   b += '<div class="btns"><button class="pill ghost" data-a="sheetClose">Annulla</button><button class="pill" data-a="routineSave" data-t="'+k+'">Salva</button></div>';
   return sheetFrame('Modifica routine', '', b);
 }

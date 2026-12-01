@@ -17,7 +17,7 @@
 <!--
   VF — gestionale personale.
   Dati nel db dell'artifact (solo il proprietario legge/scrive):
-  config/main  { routine:{lun,mar,mer,gio,venerdi,weekend} (feriale = vecchio lun–gio, usato solo se manca il giorno) (testo: righe = voci, riga vuota = nuovo gruppo, "# Titolo" = titolo gruppo;
+  config/main  { routine:{lun,mar,mer,gio,venerdi,sab,dom} (weekend = vecchio sab+dom, usato solo se manca sab/dom; feriale = vecchio lun–gio, usato solo se manca il giorno) (testo: righe = voci, riga vuota = nuovo gruppo, "# Titolo" = titolo gruppo;
                  in fondo a una voce: [lun mer ...] = solo quei giorni, [alterna A]/[alterna B] = settimane alterne),
                  week (testo: "LUNEDÌ" ... "DOMENICA", "IMPEGNI FISSI" come intestazioni),
                  cats:[{id,name,kind:'pers'|'proj'}], noteFolders:[{id,name}], lastBackup, lastCleanup }
@@ -301,7 +301,7 @@ select.field{width:100%;appearance:none}
 .seg{display:flex;background:var(--card);border-radius:14px;padding:4px;margin-bottom:12px;box-shadow:0 2px 10px rgba(14,80,110,.06)}
 .seg button{flex:1;padding:9px 4px;border-radius:10px;font-weight:700;font-size:13px;color:var(--muted)}
 .seg button.on{background:var(--violet);color:#fff}
-.seg7 button{padding:9px 1px;font-size:12px;white-space:nowrap}
+.seg7 button{padding:9px 1px;font-size:11.5px;white-space:nowrap}
 .guide-btn{display:flex;align-items:center;width:100%;text-align:left;font-size:19px;font-weight:800;gap:10px}
 .guide-btn span:first-child{flex:1}
 .guide-btn .chev{width:22px;height:22px;color:var(--violet);transition:transform .2s}
@@ -556,7 +556,7 @@ function weekToText(w){
 }
 function routineFor(date){
   const r = cfg().routine || {}; const d = parseD(date).getDay();
-  const t = d === 5 ? r.venerdi : (d === 0 || d === 6) ? r.weekend : (r[WD_KEYS[d]] != null ? r[WD_KEYS[d]] : r.feriale);
+  const t = d === 5 ? r.venerdi : d === 6 ? (r.sab != null ? r.sab : r.weekend) : d === 0 ? (r.dom != null ? r.dom : r.weekend) : (r[WD_KEYS[d]] != null ? r[WD_KEYS[d]] : r.feriale);
   return parseRoutine(t).map(g => ({title:g.title, items:g.items.map(x => itemOn(x, date)).filter(x => x)})).filter(g => g.items.length);
 }
 /* tag in fondo alla voce: [lun mer ven] solo quei giorni; [alterna A|B] settimane alterne */
@@ -588,7 +588,7 @@ function dayRoutine(date){
 /* voci della routine con il pulsante "Domani →" (config/main.postpone, altrimenti queste) */
 const POSTPONE_DEF = ['CLAUDE LEZIONE FINANZIARIA', 'CLAUDE LEZIONE ANALISI 1', '10 PAGINE LIBRO'];
 function postponable(t){ const list = cfg().postpone || POSTPONE_DEF; const k = x => strip(String(x).toUpperCase()).replace(/\s*\([^)]*\)\s*$/, '').trim(); const n = k(t); return list.some(x => k(x) === n); }
-function routineKey(date){ const d = parseD(date).getDay(); return d === 5 ? 'venerdi' : (d === 0 || d === 6) ? 'weekend' : WD_KEYS[d]; }
+function routineKey(date){ const d = parseD(date).getDay(); const r = cfg().routine || {}; return d === 5 ? 'venerdi' : d === 6 ? (r.sab != null || r.weekend == null ? 'sab' : 'weekend') : d === 0 ? (r.dom != null || r.weekend == null ? 'dom' : 'weekend') : WD_KEYS[d]; }
 function stripTags(raw){
   let s = String(raw).trim().replace(/^[-•]\s*/,''), m;
   while ((m = s.match(/\s*\[([^\]]+)\]\s*$/))){
@@ -1372,7 +1372,7 @@ function guideHTML(){
     '<li><span class="dotx" style="background:#10B981"></span><b>Verde</b>: tutto a posto, non devi fare niente.</li>' +
     '<li><span class="dotx" style="background:#F97316"></span><b>Arancione</b>: c’è qualcosa da fare. Diventa arancione quando devi pulire i fatti, oppure quando dal giorno 10 del mese non hai ancora scritto le cifre del mese per il Portafoglio Louis Vuitton e per BCC + borsello Dior. La pulizia la fai da qui sotto; le cifre nella pagina Soldi (c’è anche un avviso sul calendario con il pulsante “Vai”). Poi torna verde.</li></ul>' +
   '<h4>⚙️ Cosa fa VF da solo</h4><ul>' +
-    '<li><b>Routine del giorno</b>: ogni giorno riparte pulita, con la versione giusta (ogni giorno da lunedì a venerdì ha la sua, il weekend ne ha una sola).</li>' +
+    '<li><b>Routine del giorno</b>: ogni giorno riparte pulita, con la versione giusta (ogni giorno della settimana ha la sua, sabato e domenica comprese).</li>' +
     '<li><b>Impegni fissi e altri impegni della settimana</b>: le spunte degli impegni fissi si azzerano da sole ogni lunedì, non serve che lo faccia Claude.</li>' +
     '<li><b>Scorrere le settimane</b>: nella scheda Settimana usa le frecce ‹ › per andare avanti e indietro (da lunedì a domenica) e segnare impegni anche in settimane future. “Torna a questa settimana” ti riporta a oggi.</li>' +
     '<li><b>Voci automatiche nei giorni</b>: vedi l’elenco qui sotto, “Cosa compare da solo nel calendario”.</li>' +
@@ -1426,7 +1426,7 @@ function sheetSettings(){
   let b = guideHTML() + '<div class="card"><h3>📦 Backup</h3><div class="help" style="margin-top:0">'+(lb ? 'Ultimo backup: <b>'+esc(new Date(lb).toLocaleString('it-IT',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}))+'</b>' : 'Non hai ancora scaricato nessun backup.')+'<br>Il backup automatico lo fa Claude <b>ogni domenica</b> nella cartella <b>VF Backup</b> di Google Drive, con notifica sul telefono. Qui puoi scaricarne uno in più quando vuoi.</div>';
   b += '<div class="btns"><button class="pill" data-a="backupDl">Scarica backup</button><button class="pill ghost" data-a="backupRestore">Ripristina backup</button><button class="pill ghost" data-a="logout">Esci dall’account</button></div></div>';
   b += '<div class="card"><h3>🎯 Mete</h3><div class="help" style="margin-top:0">Aggiungi, cambia o togli le mete (Professionale e Privata) e i Valori. Nella pagina Mete si possono solo spuntare.</div><div class="btns"><button class="pill ghost" data-a="meteAllEdit">Modifica mete</button></div></div>';
-  b += '<div class="card"><h3>🔁 Routine e settimana</h3><div class="help" style="margin-top:0">Cambia le voci della routine di ogni giorno (lunedì, martedì, mercoledì, giovedì, venerdì, weekend) e gli impegni fissi della settimana.</div><div class="btns"><button class="pill ghost" data-a="routineEdit">Modifica routine e settimana</button></div></div>';
+  b += '<div class="card"><h3>🔁 Routine e settimana</h3><div class="help" style="margin-top:0">Cambia le voci della routine di ogni giorno (lunedì, martedì, mercoledì, giovedì, venerdì, sabato, domenica) e gli impegni fissi della settimana.</div><div class="btns"><button class="pill ghost" data-a="routineEdit">Modifica routine e settimana</button></div></div>';
   b += '<div class="card"><h3>💵 Soldi</h3><div class="help" style="margin-top:0">Cambia le voci da fare ogni mese nella sezione Soldi.</div><div class="btns"><button class="pill ghost" data-a="soldiEdit">Modifica soldi</button></div></div>';
   b += '<div class="card"><h3>🧹 Pulisci fatti</h3><div class="help" style="margin-top:0">Toglie tutti gli impegni già spuntati (Settimana, Personali e Progetti). Non parte mai da sola: la fai tu quando vuoi.'+(cfg().lastCleanup ? ' Ultima pulizia: '+esc(new Date(cfg().lastCleanup).toLocaleDateString('it-IT',{day:'numeric',month:'long'}))+'.' : '')+'</div><div class="btns"><button class="pill pink" data-a="cleanDone">Pulisci fatti ('+doneListCount()+')</button></div></div>';
   return sheetFrame('Istruzioni e impostazioni', '', b);
@@ -1443,8 +1443,8 @@ function sheetMeteAll(){
 }
 function sheetRoutine(s){
   const r = cfg().routine || {}; const k = s.tab || 'lun';
-  const tabs = [['lun','Lun'],['mar','Mar'],['mer','Mer'],['gio','Gio'],['venerdi','Ven'],['weekend','Sab–Dom'],['week','Fissi']];
-  const val = k === 'week' ? (cfg().week || '') : (r[k] != null ? r[k] : (['lun','mar','mer','gio'].includes(k) ? (r.feriale || '') : ''));
+  const tabs = [['lun','Lun'],['mar','Mar'],['mer','Mer'],['gio','Gio'],['venerdi','Ven'],['sab','Sab'],['dom','Dom'],['week','Fissi']];
+  const val = k === 'week' ? (cfg().week || '') : (r[k] != null ? r[k] : (['lun','mar','mer','gio'].includes(k) ? (r.feriale || '') : (k === 'sab' || k === 'dom') ? (r.weekend || '') : ''));
   let b = '<div class="seg seg7">'+tabs.map(([t,l]) => '<button class="'+(k===t?'on':'')+'" data-a="routineTab" data-t="'+t+'">'+l+'</button>').join('')+'</div>';
   b += '<textarea class="field" id="routineText" style="min-height:340px" data-focus="routineText">'+esc(val)+'</textarea>';
   b += k === 'week'
@@ -1675,7 +1675,7 @@ const A = {
   backupDl(){ backupDownload(); },
   logout(){ confirmBox('Esci', 'Esco dall’account su questo dispositivo. I dati restano salvati: per rivederli basta riaccedere.', 'Esci', () => window.vfLogout && window.vfLogout()); },
   backupRestore(){ $('restoreFile').value = ''; $('restoreFile').click(); },
-  routineEdit(){ const d = parseD(S.sheet && S.sheet.date ? S.sheet.date : today()).getDay(); openSheet({type:'routine', tab: d === 5 ? 'venerdi' : (d === 0 || d === 6) ? 'weekend' : WD_KEYS[d], back:S.sheet}); },
+  routineEdit(){ const d = parseD(S.sheet && S.sheet.date ? S.sheet.date : today()).getDay(); openSheet({type:'routine', tab: d === 5 ? 'venerdi' : d === 6 ? 'sab' : d === 0 ? 'dom' : WD_KEYS[d], back:S.sheet}); },
   routineTab(el){ S.sheet.tab = el.dataset.t; renderSheet(true); },
   routineSave(el){
     const k = el.dataset.t; const v = $('routineText').value;

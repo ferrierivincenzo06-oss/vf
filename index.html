@@ -842,16 +842,6 @@ function renderSoldi(){
   if (!hrs.length) h += '<div class="help">Nessuna ora segnata in questo mese.</div>';
   const defD = hm === mk ? today() : hm+'-01';
   h += '<form class="add hours" data-f="hoursAdd"><input type="date" name="d" value="'+defD+'"><input type="number" name="h" min="0" step="0.25" placeholder="Ore" inputmode="decimal" data-focus="hoursAdd"><button aria-label="Aggiungi ore">'+I.plus+'</button><input name="n" placeholder="Nota (facoltativa)" autocomplete="off"></form></div>';
-  /* nota automatica: ore del mese precedente (solo l'ultimo mese chiuso; quello prima sparisce da solo) */
-  { const [py, pm] = mk.split('-').map(Number); const pk = ym(ymd(new Date(py, pm-2, 1)));
-    const ph = (p.hours || []).filter(x => ym(x.date) === pk).sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-    const pt = ph.reduce((s,x) => s + (+x.h || 0), 0);
-    const pl = parseD(pk+'-01').toLocaleDateString('it-IT', {month:'long'});
-    h += '<div class="card"><h3>📝 Ore mese precedente: '+esc(pl)+'</h3>';
-    h += '<div class="htot">Totale '+esc(pl)+'<span>'+fmtH(pt)+(rate ? ' · '+(Math.round(pt*rate*100)/100).toLocaleString('it-IT')+' €' : '')+'</span></div>';
-    ph.forEach(x => { h += '<div class="hrow"><span class="d">'+esc(fmt(x.date, {weekday:'short', day:'numeric', month:'short'}))+'</span><span class="nt">'+esc(x.note || '')+'</span><b>'+fmtH(+x.h || 0)+'</b></div>'; });
-    if (!ph.length) h += '<div class="help">Nessuna ora segnata a '+esc(pl)+'.</div>';
-    h += '<div class="help">Si aggiorna da sola a ogni cambio di mese: resta solo il mese appena finito.</div></div>'; }
   h += editableCard('soldi', 'Altre note sui soldi', p.body);
   return h;
 }

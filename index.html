@@ -37,6 +37,7 @@
   notes/<id>  { folder, title, body, updatedAt }
   studio/piano   { giorni:{ 'YYYY-MM-DD':{ blocchi:[{inizio,fine,materia,tipo:'teoria'|'esercizi'|'lezione'|'gruppo'|'recupero'|'ripasso'|'pausa'|'report',cosa,come?,strumenti?}], obiettivo_minimo, nota?, schema?:'pieno', codici } },
                    giorni_off, materie, metodo_default:{teoria,esercizi,strumenti_teoria,strumenti_esercizi,schema_pieno} }  (pagina Studio)
+  studio/esame   { materie:[{nome, passi:[{t, done}]}] } (pagina Studio → Esame: preparazione d'esame per materia)
   studio/legenda { strumenti:[{icona,nome,cosa,come}], metodo:[{nome,come}], materie:[{nome,come}] }
   studio_giorni/<YYYY-MM-DD> { data, blocchi:[...+done], obiettivo_minimo, ripasso_domande:[..], lezione_analisi:{numero,titolo,testo}, report:{testo,feedback?} } (scritto dal messaggio del mattino e dalla chat Studio)
   studio_dubbi/<id> { data, materia, testo, stato:'aperto'|'chiuso', spiegazione, pianificato_per }
@@ -1079,13 +1080,14 @@ function renderStudio(){
   if (!S.stTab) S.stTab = 'oggi';
   if (!S.stDate) S.stDate = today();
   let h = '<div class="page-h"><h1>📚 Studio</h1></div>';
-  const tabs = [['oggi','Oggi'],['piano','Piano'],['mat','Materiali'],['guida','Guida'],['dubbi','Dubbi']];
+  const tabs = [['oggi','Oggi'],['piano','Piano'],['mat','Materiali'],['esame','Esame'],['guida','Guida'],['dubbi','Dubbi']];
   h += '<div class="seg st-seg">'+tabs.map(([k,l]) => '<button class="'+(S.stTab===k?'on':'')+'" data-a="stTab" data-t="'+k+'">'+l+'</button>').join('')+'</div>';
   if (!stPiano().giorni) return h + '<div class="card"><div class="empty">Il piano di studio non è ancora arrivato. Controlla la connessione e riapri VF.</div></div>';
   if (S.stTab === 'oggi') return h + renderStOggi();
   if (S.stTab === 'piano') return h + renderStPiano();
   if (S.stTab === 'guida') return h + renderStGuida();
   if (S.stTab === 'mat') return h + renderStMat();
+  if (S.stTab === 'esame') return h + renderStEsame();
   return h + renderStDubbi();
 }
 
@@ -1237,6 +1239,18 @@ function renderStMat(){
     h += '<div class="st-dub"><button class="bigb" data-a="stMat" data-id="'+esc(x.id)+'"><span>'+esc(x.titolo || x.id)+(x.per ? '<small style="display:block;font-weight:600;color:var(--muted);font-size:12px">Per il '+esc(fmt(x.per,{weekday:'long', day:'numeric', month:'short'}))+'</small>' : '')+'</span>'+(open ? I.up : I.chev)+'</button>'+(open ? '<div style="margin-top:12px">'+stMd(x.testo || '')+'</div>' : '')+'</div>';
   });
   if (cur !== null) h += '</div>';
+  return h;
+}
+function renderStEsame(){
+  const mats = ((S.c.studio || {}).esame || {}).materie || [];
+  let h = '<div class="card"><h3>🎯 Preparazione esame</h3><div class="help" style="margin:0">Per ogni materia i passi da fare, in ordine, per arrivare pronto all’esame. Spunta ogni passo quando l’hai finito.</div></div>';
+  if (!mats.length) return h + '<div class="card"><div class="empty">Ancora nessuna materia.</div></div>';
+  mats.forEach((m, mi) => {
+    const ps = m.passi || [];
+    h += '<div class="card"><h3>'+stTag(m.nome || '')+'<span class="sub">'+ps.filter(x => x.done).length+'/'+ps.length+'</span></h3>';
+    ps.forEach((x, pi) => { h += chkRow(x.done, 'data-a="esChk" data-m="'+mi+'" data-p="'+pi+'"', (pi+1)+'. '+(x.t || '')); });
+    h += '</div>';
+  });
   return h;
 }
 const ST_DUB_MAT = ['Analisi 1','Meccanica razionale','Topografia','Fisica 2'];
@@ -1576,6 +1590,7 @@ const A = {
   stChk(el){ stToggle(+el.dataset.i); },
   goStudio(){ S.sheet = null; S.side = false; S.mete = false; S.view = 'studio'; S.stTab = 'oggi'; S.stDate = today(); S.stLez = false; render(true); const m = $('main'); if (m) m.scrollTop = 0; },
   stLez(){ S.stLez = !S.stLez; render(true); },
+  esChk(el){ const st = S.c.studio || {}; const e = JSON.parse(JSON.stringify(st.esame || {materie:[]})); const m = e.materie[+el.dataset.m]; if (!m || !m.passi[+el.dataset.p]) return; const x = m.passi[+el.dataset.p]; x.done = !x.done; put('studio/esame', e); render(true); },
   stMat(el){ S.stMatOpen = S.stMatOpen === el.dataset.id ? null : el.dataset.id; render(true); },
   stDub(el){ S.stDubOpen = S.stDubOpen === el.dataset.id ? null : el.dataset.id; render(true); },
   dubDone(el){ const id = el.dataset.id; const x = (S.c.studio_dubbi || {})[id]; if (!x) return; const n = Object.assign({}, x, {stato: x.stato === 'chiuso' ? 'aperto' : 'chiuso'}); put('studio_dubbi/'+id, n); toast(n.stato === 'chiuso' ? 'Dubbio risolto ✓' : 'Dubbio riaperto'); render(true); },

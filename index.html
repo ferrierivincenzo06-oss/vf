@@ -25,6 +25,7 @@
                         extras:[{id,text,done, after?:testo voce routine dopo cui sta ('' = in cima); assente = in Altri impegni}],
                         note?:testo libero (note del giorno; nel calendario puntino viola),
                         fill?:true (giorno "riempito" di azzurro nel calendario, es. giorni fuori casa) }
+  config/main.exams  [{d:'YYYY-MM-DD', t:etichetta corta, full:testo intero, s:materia, c:colore, fill:true|false}] (etichetta obliqua in alto a destra nel calendario; fill = giorno colorato, false = solo bordo colorato)
   weeks/<lunedì YYYY-MM-DD> { done:[chiave "giorno|testo" o "fix|testo"] }
   tasks/<id>  { text, cat, scope:'week'|'list', done, doneAt, createdAt, week?, fromId? (copia in settimana di un impegno 'list') }
   pages/mete  { period, items:[{id,text,done,group?}] (group = titolo sezione, es. Professionale/Privata), character:[testo], characterTitle? }
@@ -86,17 +87,32 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .cal-h .ibtn{width:36px;height:36px;border-radius:12px;box-shadow:none;background:var(--soft)}
 .cal-h .today-b{font-size:12.5px;font-weight:700;color:var(--violet);background:var(--soft);padding:8px 12px;border-radius:12px}
 .wd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);padding-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
-.grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:minmax(58px,1fr);gap:4px}
-.day{border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;transition:background .15s}
+.grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:minmax(58px,1fr);gap:0;border-top:1px solid #EAF0F2;border-left:1px solid #EAF0F2;border-radius:14px;overflow:hidden}
+.day{border-radius:0;border-right:1px solid #EAF0F2;border-bottom:1px solid #EAF0F2;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;transition:background .15s}
 .day:hover{background:var(--soft)}
-.day.out{opacity:.28}
+.day.out>*{opacity:.28}
 .day .rw{position:relative;width:40px;height:40px;display:grid;place-items:center}
 .day .rw svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .day .n{font-weight:700;font-size:15px;position:relative}
 .day.today .rw{background:var(--grad);border-radius:50%;color:#fff}
 .day.today .rw svg circle.bg{stroke:rgba(255,255,255,.35)}
 .day.today .rw svg circle.fg{stroke:#fff}
-.day.fill{background:linear-gradient(135deg,#38BDF8,#0EA5C9 55%,#14C2A8);color:#fff;box-shadow:0 4px 12px rgba(14,165,201,.25)}
+.day.fill{background:linear-gradient(135deg,#38BDF8,#0EA5C9 55%,#14C2A8);color:#fff}
+/* esami: etichetta obliqua nell'angolo in alto a destra */
+.day.exf,.day.exf:hover{background:var(--ec);color:#fff}
+.day.exf .rw svg circle.bg{stroke:rgba(255,255,255,.35)}
+.day.exf .rw svg circle.fg{stroke:#fff}
+.day.exf.exdk,.day.exf.exdk:hover{color:#13262E}
+.day.exf.exdk .rw svg circle.bg{stroke:rgba(19,38,46,.18)}
+.day.exf.exdk .rw svg circle.fg{stroke:#13262E}
+.day.exf.today .rw{background:rgba(255,255,255,.25)}
+.day .rib{position:absolute;top:calc(12px + var(--k)*10px);right:calc(-16px + var(--k)*10px);width:80px;transform:rotate(45deg);background:var(--rc);color:#fff;font-size:6.8px;font-weight:800;line-height:10px;text-align:center;white-space:nowrap;overflow:hidden;z-index:2;pointer-events:none;letter-spacing:.1px;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.day .rib.dk{color:#13262E}
+.day .rib.inv{background:#fff;color:var(--rc)}
+.day .rib.inv.dk{color:#8A6A00}
+@media (min-width:700px){.day .rib{font-size:9.5px;line-height:13px;width:112px;top:calc(17px + var(--k)*14px);right:calc(-24px + var(--k)*14px)}}
+.dayex{display:flex;align-items:center;gap:10px;border-radius:14px;padding:10px 12px;margin-bottom:8px;font-weight:700;font-size:14px;background:#fff;border:2px solid var(--ec);color:var(--ink)}
+.dayex i{width:12px;height:12px;border-radius:50%;background:var(--ec);flex:none}
 .day.fill:hover{background:linear-gradient(135deg,#38BDF8,#0EA5C9 55%,#14C2A8);filter:brightness(1.05)}
 .day.fill .rw svg circle.bg{stroke:rgba(255,255,255,.35)}
 .day.fill .rw svg circle.fg{stroke:#fff}
@@ -721,6 +737,9 @@ function renderMain(){
 }
 
 /* ---------- calendar ---------- */
+/* esami (config/main.exams: [{d:'YYYY-MM-DD', t:etichetta corta, full:testo intero, s:materia, c:colore, fill:true = giorno pieno | false = solo bordo}]) */
+function examsOn(d){ return (cfg().exams || []).filter(e => e.d === d); }
+function exDark(c){ const n = parseInt(String(c).replace('#',''), 16); if (isNaN(n)) return false; const r = n>>16&255, g = n>>8&255, b = n&255; return (r*299 + g*587 + b*114)/1000 > 170; }
 function renderCalendar(){
   let h = '';
   if (needsBackup()) h += '<div class="banner"><span class="em">📦</span><div class="tx"><b>Scarica il backup</b>'+(cfg().lastBackup ? 'È passata più di una settimana dall’ultimo.' : 'Non l’hai ancora mai scaricato.')+'</div><button class="pill" data-a="backupDl">Scarica</button></div>';
@@ -741,9 +760,14 @@ function renderCalendar(){
     const out = ym(d) !== S.month; const isT = d === t;
     const showRing = d <= t || st.done > 0;
     const col = st.frac >= 1 ? '#10B981' : '#0EA5C9';
-    h += '<button class="day'+(out?' out':'')+(isT?' today':'')+((S.c.days[d] || {}).fill ? ' fill' : '')+'" data-a="openDay" data-d="'+d+'"><span class="rw">'+(showRing ? ring(st.frac, col, 40) : '')+'<span class="n">'+parseD(d).getDate()+'</span></span><span class="dots">'+(st.extras ? '<span class="dot"></span>' : '')+(st.note ? '<span class="dot nt"></span>' : '')+'</span></button>';
+    const ex = examsOn(d); const exF = ex.find(e => e.fill);
+    const exSt = ex.length ? ' style="--ec:'+esc((exF || ex[0]).c)+(ex.filter(e => !e.fill).length ? ';box-shadow:'+ex.filter(e => !e.fill).map((e, k) => 'inset 0 0 0 '+(2*(k+1))+'px '+e.c).join(',') : '')+'"' : '';
+    const exCls = (exF ? ' exf'+(exDark(exF.c) ? ' exdk' : '') : '');
+    const ribs = ex.map((e, k) => '<span class="rib'+(e.fill ? ' inv' : '')+(exDark(e.c) ? ' dk' : '')+'" style="--rc:'+esc(e.c)+';--k:'+k+'">'+esc(e.t)+'</span>').join('');
+    h += '<button class="day'+(out?' out':'')+(isT?' today':'')+((S.c.days[d] || {}).fill ? ' fill' : '')+exCls+'"'+exSt+(ex.length ? ' title="'+esc(ex.map(e => e.full || e.t).join(' · '))+'"' : '')+' data-a="openDay" data-d="'+d+'">'+ribs+'<span class="rw">'+(showRing ? ring(st.frac, col, 40) : '')+'<span class="n">'+parseD(d).getDate()+'</span></span><span class="dots">'+(st.extras ? '<span class="dot"></span>' : '')+(st.note ? '<span class="dot nt"></span>' : '')+'</span></button>';
   }
-  h += '</div><div class="legend"><span><i style="background:var(--violet)"></i>Routine fatta</span><span><i style="background:var(--coral)"></i>Impegni extra</span><span><i style="background:#8B5CF6"></i>Note</span></div></div>';
+  const exM = []; (cfg().exams || []).forEach(e => { if (e.d.slice(0,7) === S.month && e.s && !exM.some(x => x.s === e.s)) exM.push(e); });
+  h += '</div><div class="legend">'+exM.map(e => '<span><i style="background:'+esc(e.c)+'"></i>'+esc(e.s)+'</span>').join('')+'<span><i style="background:var(--violet)"></i>Routine fatta</span><span><i style="background:var(--coral)"></i>Impegni extra</span><span><i style="background:#8B5CF6"></i>Note</span></div></div>';
   return h;
 }
 
@@ -1353,6 +1377,7 @@ function sheetDay(date){
   let b = '';
   if (S.dayNote) b += '<div class="daynote-card"><h3>📝 Note del giorno</h3><textarea class="field" id="dayNoteText" data-focus="dayNote" placeholder="Scrivi qui le note di questo giorno…">'+esc(note)+'</textarea><div class="btns"><button class="pill ghost" data-a="dayNoteCancel">Annulla</button><button class="pill" data-a="dayNoteSave">Salva</button></div></div>';
   else b += '<button class="daynote" data-a="dayNoteOpen">📝 Note'+(note.trim() ? '<span class="pv">'+esc(note.trim().split('\n')[0])+'</span><span class="pd"></span>' : '<span class="pv">Tocca per scrivere</span>')+'</button>';
+  examsOn(date).forEach(e => { b += '<div class="dayex" style="--ec:'+esc(e.c)+'"><i></i>📝 '+esc(e.full || e.t)+'</div>'; });
   b += '<button class="dayfill'+(doc.fill ? ' on' : '')+'" data-a="dayFill"><span class="sq">'+(doc.fill ? I.check : '')+'</span>Riempi giorno<span class="pv">'+(doc.fill ? 'Colorato nel calendario' : 'Colora questo giorno nel calendario')+'</span></button>';
   b += '<div class="card dropzone" data-zone="routine"><h3>Routine del giorno</h3>'+progress(st.done, st.total);
   let gi = 0;

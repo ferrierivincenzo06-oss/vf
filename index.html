@@ -766,8 +766,7 @@ function renderCalendar(){
     const ribs = ex.map((e, k) => '<span class="rib'+(e.fill ? ' inv' : '')+(exDark(e.c) ? ' dk' : '')+'" style="--rc:'+esc(e.c)+';--k:'+k+'">'+esc(e.t)+'</span>').join('');
     h += '<button class="day'+(out?' out':'')+(isT?' today':'')+((S.c.days[d] || {}).fill ? ' fill' : '')+exCls+'"'+exSt+(ex.length ? ' title="'+esc(ex.map(e => e.full || e.t).join(' · '))+'"' : '')+' data-a="openDay" data-d="'+d+'">'+ribs+'<span class="rw">'+(showRing ? ring(st.frac, col, 40) : '')+'<span class="n">'+parseD(d).getDate()+'</span></span><span class="dots">'+(st.extras ? '<span class="dot"></span>' : '')+(st.note ? '<span class="dot nt"></span>' : '')+'</span></button>';
   }
-  const exM = []; (cfg().exams || []).forEach(e => { if (e.d.slice(0,7) === S.month && e.s && !exM.some(x => x.s === e.s)) exM.push(e); });
-  h += '</div><div class="legend">'+exM.map(e => '<span><i style="background:'+esc(e.c)+'"></i>'+esc(e.s)+'</span>').join('')+'<span><i style="background:var(--violet)"></i>Routine fatta</span><span><i style="background:var(--coral)"></i>Impegni extra</span><span><i style="background:#8B5CF6"></i>Note</span></div></div>';
+  h += '</div><div class="legend"><span><i style="background:var(--violet)"></i>Routine fatta</span><span><i style="background:var(--coral)"></i>Impegni extra</span><span><i style="background:#8B5CF6"></i>Note</span></div></div>';
   return h;
 }
 

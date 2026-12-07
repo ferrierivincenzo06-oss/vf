@@ -26,6 +26,7 @@
                         note?:testo libero (note del giorno; nel calendario puntino viola),
                         fill?:true (giorno "riempito" di azzurro nel calendario, es. giorni fuori casa),
                         border?:true (solo contorno verde acqua nel calendario, giorni particolari; esclude fill) }
+  config/main.labels [{from:'YYYY-MM-DD', to:'YYYY-MM-DD', t:testo (es. materia), c:colore}] (etichette in basso nel giorno del calendario: cosa si studia quel giorno)
   config/main.exams  [{d:'YYYY-MM-DD', t:etichetta corta, full:testo intero, s:materia, c:colore, fill:true|false}] (etichetta obliqua in alto a destra nel calendario; fill = giorno colorato, false = solo bordo colorato)
   weeks/<lunedì YYYY-MM-DD> { done:[chiave "giorno|testo" o "fix|testo"] }
   tasks/<id>  { text, cat, scope:'week'|'list', done, doneAt, createdAt, week?, fromId? (copia in settimana di un impegno 'list') }
@@ -39,11 +40,9 @@
   notes/<id>  { folder, title, body, updatedAt }
   studio/piano   { giorni:{ 'YYYY-MM-DD':{ blocchi:[{inizio,fine,materia,tipo:'teoria'|'esercizi'|'lezione'|'gruppo'|'recupero'|'ripasso'|'pausa'|'report',cosa,come?,strumenti?}], obiettivo_minimo, nota?, schema?:'pieno', codici } },
                    giorni_off, materie, metodo_default:{teoria,esercizi,strumenti_teoria,strumenti_esercizi,schema_pieno} }  (pagina Studio)
-  studio/esame   { materie:[{nome, passi:[{t, done}]}] } (pagina Studio → Esame: preparazione d'esame per materia)
-  studio/legenda { strumenti:[{icona,nome,cosa,come}], metodo:[{nome,come}], materie:[{nome,come}] }
+  studio/esame   { materie:[{nome, nota?, passi:[{t, q?:'quando', done}]}] } (pagina Studio → Esami: preparazione d'esame per materia, colore = materia)
+  studio/metodo  { intro?, sezioni:[{titolo, emoji?, voci:[testo]}] } (pagina Studio → Metodo)
   studio_giorni/<YYYY-MM-DD> { data, blocchi:[...+done], obiettivo_minimo, ripasso_domande:[..], lezione_analisi:{numero,titolo,testo}, report:{testo,feedback?} } (scritto dal messaggio del mattino e dalla chat Studio)
-  studio_dubbi/<id> { data, materia, testo, stato:'aperto'|'chiuso', spiegazione, pianificato_per }
-  studio_materiali/<id> { materia, titolo, ordine, per?:'YYYY-MM-DD', testo (markdown) } (spiegazioni complete, schede, domande)
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -128,6 +127,18 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .dayfill.bd.on .sq{background:#fff;border:3px solid #12B3B6;color:#12B3B6}
 .dayfill .pv{flex:1;font-weight:500;color:#5C8B99;font-size:12.5px}
 .day .dots{display:flex;gap:3px;height:6px}
+.day .lbs{position:absolute;left:2px;right:2px;bottom:2px;display:flex;flex-direction:column;gap:1px;z-index:2;pointer-events:none}
+.day .lb{display:block;background:var(--lc);color:#fff;font-size:7.5px;font-weight:800;line-height:10px;border-radius:4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.day .lb.dk{color:#13262E}
+.day.haslb .rw{margin-top:-14px}
+.day.haslb.two .rw{margin-top:-24px}
+.day.haslb .dots{position:absolute;top:4px;left:4px}
+@media (min-width:700px){.day .lb{font-size:10px;line-height:14px}.day.haslb .rw{margin-top:-16px}.day.haslb.two .rw{margin-top:-30px}}
+.daylb{display:flex;align-items:center;gap:10px;border-radius:14px;padding:9px 12px;margin-bottom:8px;font-weight:700;font-size:14px;background:#fff;border:2px solid var(--lc);color:var(--ink)}
+.daylb i{width:12px;height:12px;border-radius:4px;background:var(--lc);flex:none}
+.st-q2{display:inline-block;font-size:11px;font-weight:700;color:var(--muted);background:var(--soft);border-radius:7px;padding:2px 7px;margin:0 0 3px}
+.st-mh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.st-mh .nt{font-size:12px;font-weight:700;color:#B45309}
 .day .dot{width:6px;height:6px;border-radius:50%;background:var(--coral)}
 .day .dot.nt{background:#8B5CF6}
 .daynote{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#F5F1FF;border-radius:14px;padding:10px 12px;margin-bottom:12px;color:#5B3FD1;font-weight:700;font-size:14px}
@@ -528,10 +539,10 @@ function toast(msg){
 }
 
 /* ---------- state ---------- */
-const COLS = ['config','pages','days','weeks','tasks','notes','studio','studio_giorni','studio_dubbi','studio_materiali'];
+const COLS = ['config','pages','days','weeks','tasks','notes','studio','studio_giorni'];
 const S = {
   db:null, dl:null, status:'loading', got:{},
-  c:{config:{},pages:{},days:{},weeks:{},tasks:{},notes:{},studio:{},studio_giorni:{},studio_dubbi:{},studio_materiali:{}},
+  c:{config:{},pages:{},days:{},weeks:{},tasks:{},notes:{},studio:{},studio_giorni:{}},
   view:'tempo', month: ym(today()), side:false, tab: lsGet('tab','week'), bottom:false,
   openCat: lsGet('openCat', {}), mete:false, sheet:null, fisTab:'fisico', editPage:null, folder:null
 };
@@ -742,6 +753,8 @@ function renderMain(){
 /* ---------- calendar ---------- */
 /* esami (config/main.exams: [{d:'YYYY-MM-DD', t:etichetta corta, full:testo intero, s:materia, c:colore, fill:true = giorno pieno | false = solo bordo}]) */
 function examsOn(d){ return (cfg().exams || []).filter(e => e.d === d); }
+/* etichette di studio (config/main.labels: [{from,to,t,c}]) in basso nel giorno */
+function labelsOn(d){ return (cfg().labels || []).filter(l => l.from <= d && d <= (l.to || l.from)); }
 function exDark(c){ const n = parseInt(String(c).replace('#',''), 16); if (isNaN(n)) return false; const r = n>>16&255, g = n>>8&255, b = n&255; return (r*299 + g*587 + b*114)/1000 > 170; }
 function renderCalendar(){
   let h = '';
@@ -767,8 +780,10 @@ function renderCalendar(){
     const bds = ex.filter(e => !e.fill).map(e => e.c); if ((S.c.days[d] || {}).border) bds.push('#12B3B6');
     const exSt = (ex.length || bds.length) ? ' style="'+(ex.length ? '--ec:'+esc((exF || ex[0]).c)+';' : '')+(bds.length ? 'box-shadow:'+bds.map((c, k) => 'inset 0 0 0 '+(2*(k+1))+'px '+c).join(',') : '')+'"' : '';
     const exCls = (exF ? ' exf'+(exDark(exF.c) ? ' exdk' : '') : '');
+    const lbs = labelsOn(d);
+    const lbH = lbs.length ? '<span class="lbs">'+lbs.slice(0,2).map(l => '<span class="lb'+(exDark(l.c) ? ' dk' : '')+'" style="--lc:'+esc(l.c)+'">'+esc(l.t)+'</span>').join('')+'</span>' : '';
     const ribs = ex.map((e, k) => '<span class="rib'+(e.fill ? ' inv' : '')+(exDark(e.c) ? ' dk' : '')+'" style="--rc:'+esc(e.c)+';--k:'+k+'">'+esc(e.t)+'</span>').join('');
-    h += '<button class="day'+(out?' out':'')+(isT?' today':'')+((S.c.days[d] || {}).fill ? ' fill' : '')+exCls+'"'+exSt+(ex.length ? ' title="'+esc(ex.map(e => e.full || e.t).join(' · '))+'"' : '')+' data-a="openDay" data-d="'+d+'">'+ribs+'<span class="rw">'+(showRing ? ring(st.frac, col, 40) : '')+'<span class="n">'+parseD(d).getDate()+'</span></span><span class="dots">'+(st.extras ? '<span class="dot"></span>' : '')+(st.note ? '<span class="dot nt"></span>' : '')+'</span></button>';
+    h += '<button class="day'+(out?' out':'')+(isT?' today':'')+((S.c.days[d] || {}).fill ? ' fill' : '')+exCls+(lbs.length ? ' haslb'+(lbs.length > 1 ? ' two' : '') : '')+'"'+exSt+(ex.length ? ' title="'+esc(ex.map(e => e.full || e.t).join(' · '))+'"' : '')+' data-a="openDay" data-d="'+d+'">'+ribs+'<span class="rw">'+(showRing ? ring(st.frac, col, 40) : '')+'<span class="n">'+parseD(d).getDate()+'</span></span><span class="dots">'+(st.extras ? '<span class="dot"></span>' : '')+(st.note ? '<span class="dot nt"></span>' : '')+'</span>'+lbH+'</button>';
   }
   h += '</div><div class="legend"><span><i style="background:var(--violet)"></i>Routine fatta</span><span><i style="background:var(--coral)"></i>Impegni extra</span><span><i style="background:#8B5CF6"></i>Note</span></div></div>';
   return h;
@@ -1022,8 +1037,8 @@ function renderNotes(){
 }
 
 /* ---------- studio ---------- */
-const ST_COL = {'Meccanica razionale':'#0EA5C9','Fisica 2':'#8B5CF6','Topografia':'#10B981','Analisi 1':'#F59E0B','Ripasso':'#38BDF8','Recupero':'#F97316','Report':'#14C2A8'};
-const ST_MAT = ['Meccanica razionale','Topografia','Fisica 2'];
+const ST_COL = {'Analisi 1':'#EF4444','Topografia':'#2563EB','Meccanica razionale':'#16A34A','Chimica':'#EAB308','Chimica 1':'#EAB308','Fisica 2':'#F97316','Ripasso':'#38BDF8','Recupero':'#7A8D96','Margine':'#7A8D96','Report':'#14C2A8'};
+const ST_MAT = ['Topografia','Meccanica razionale','Chimica'];
 const stPiano = () => (S.c.studio || {}).piano || {};
 const stLeg = () => (S.c.studio || {}).legenda || {};
 const stStudyB = b => b && (b.tipo === 'teoria' || b.tipo === 'esercizi' || b.tipo === 'lezione' || b.tipo === 'gruppo' || b.tipo === 'recupero' || b.tipo === 'ripasso');
@@ -1101,21 +1116,20 @@ function stMd(t){
   }
   return '<div class="st-md">'+h+'</div>';
 }
-function stTag(m){ return '<span class="st-tag" style="background:'+(ST_COL[m] || '#7A8D96')+'">'+esc(m)+'</span>'; }
+function stTag(m){ const c = ST_COL[m] || '#7A8D96'; return '<span class="st-tag" style="background:'+c+(exDark(c) ? ';color:#13262E' : '')+'">'+esc(m)+'</span>'; }
 
 function renderStudio(){
   if (!S.stTab) S.stTab = 'oggi';
   if (!S.stDate) S.stDate = today();
   let h = '<div class="page-h"><h1>📚 Studio</h1></div>';
-  const tabs = [['oggi','Oggi'],['piano','Piano'],['mat','Materiali'],['esame','Esame'],['guida','Guida'],['dubbi','Dubbi']];
+  if (!['oggi','piano','esame','metodo'].includes(S.stTab)) S.stTab = 'oggi';
+  const tabs = [['oggi','Oggi'],['piano','Piano'],['esame','Esami'],['metodo','Metodo']];
   h += '<div class="seg st-seg">'+tabs.map(([k,l]) => '<button class="'+(S.stTab===k?'on':'')+'" data-a="stTab" data-t="'+k+'">'+l+'</button>').join('')+'</div>';
   if (!stPiano().giorni) return h + '<div class="card"><div class="empty">Il piano di studio non è ancora arrivato. Controlla la connessione e riapri VF.</div></div>';
   if (S.stTab === 'oggi') return h + renderStOggi();
   if (S.stTab === 'piano') return h + renderStPiano();
-  if (S.stTab === 'guida') return h + renderStGuida();
-  if (S.stTab === 'mat') return h + renderStMat();
   if (S.stTab === 'esame') return h + renderStEsame();
-  return h + renderStDubbi();
+  return h + renderStMetodo();
 }
 
 function renderStOggi(){
@@ -1124,18 +1138,18 @@ function renderStOggi(){
   let h = '<div class="card"><div class="wnav"><button class="ibtn" data-a="stPrev" aria-label="Giorno precedente">'+I.left+'</button><div class="wnav-t"><b>'+esc(cap(fmt(d,{weekday:'long', day:'numeric', month:'long'})))+'</b><span>'+(isT ? 'Oggi' : (d < today() ? 'Giorno passato' : 'Giorno futuro'))+'</span></div><button class="ibtn" data-a="stNext" aria-label="Giorno successivo">'+I.right+'</button></div>' + (isT ? '' : '<div style="text-align:center;margin:-2px 0 4px"><button class="mini" data-a="stToday">↩ Torna a oggi</button></div>');
   if (!day){
     const wd = parseD(d).getDay();
-    h += '<div class="empty" style="padding:14px 6px">'+(off ? '🧳 '+esc(off)+': niente studio.' : (wd === 5 ? '💼 Venerdì: lavoro, niente studio.' : wd === 0 ? '😌 Domenica libera.' : 'Nessun blocco di studio previsto in questo giorno.'))+'</div></div>';
+    h += '<div class="empty" style="padding:14px 6px">'+(off ? '🧳 '+esc(off)+': niente studio.' : 'Nessun blocco di studio previsto in questo giorno.')+'</div></div>';
     return h + stProgressCard();
   }
   const bl = day.blocchi || [];
-  const sb = bl.filter(b => !b._f && (b.tipo === 'teoria' || b.tipo === 'esercizi' || b.tipo === 'lezione' || b.tipo === 'gruppo' || b.tipo === 'recupero'));
+  const sb = bl.filter(b => !b._f && (b.tipo === 'teoria' || b.tipo === 'esercizi' || b.tipo === 'lezione' || b.tipo === 'ripasso' || b.tipo === 'gruppo' || b.tipo === 'recupero'));
   h += progress(sb.filter(b => b.done).length, sb.length) + '</div>';
   if (day.nota) h += '<div class="banner"><span class="em">📌</span><div class="tx">'+esc(day.nota)+'</div></div>';
   if (day.obiettivo_minimo) h += '<div class="card st-goal"><b>🎯 Obiettivo minimo</b><div>'+esc(day.obiettivo_minimo)+'</div><div class="help" style="margin:6px 0 0">Se arrivi almeno qui, la giornata è buona anche se non hai finito tutto.</div></div>';
-  if (!day.real && d >= today()) h += '<div class="help" style="margin:0 2px 10px">ℹ️ Questa è la versione del piano generale. La mattina, quando arriva il messaggio, Claude la aggiorna in base ai tuoi report (recuperi, dubbi da chiarire).</div>';
+  if (!day.real && d >= today()) h += '<div class="help" style="margin:0 2px 10px">ℹ️ Questa è la versione del piano generale. La mattina, quando arriva il messaggio, Claude la aggiorna in base ai tuoi report.</div>';
   h += '<div class="card st-day">';
   bl.forEach((b, i) => {
-    const study = !b._f && (b.tipo === 'teoria' || b.tipo === 'esercizi' || b.tipo === 'lezione' || b.tipo === 'gruppo' || b.tipo === 'recupero');
+    const study = !b._f && (b.tipo === 'teoria' || b.tipo === 'esercizi' || b.tipo === 'lezione' || b.tipo === 'ripasso' || b.tipo === 'gruppo' || b.tipo === 'recupero');
     if (!study){
       h += '<div class="st-pause"><span class="tm">'+esc(b.inizio)+(b.fine ? '–'+esc(b.fine) : '')+'</span><span>'+(b.tipo === 'report' ? '📝 ' : b.materia === 'Pranzo' ? '🍽️ ' : b.tipo === 'ripasso' ? '🔁 ' : b.tipo === 'lezione' ? '📐 ' : '☕ ')+esc(b.cosa || b.materia)+'</span></div>';
       return;
@@ -1144,7 +1158,7 @@ function renderStOggi(){
     h += '<div class="st-b'+(b.done?' done':'')+'"><button class="box" data-a="stChk" data-i="'+(b._i != null ? b._i : i)+'" data-r="'+(b._i != null ? 1 : 0)+'" aria-label="Spunta">'+I.check+'</button><div class="st-bc"><div class="st-bt"><span class="tm">'+esc(b.inizio)+'–'+esc(b.fine)+'</span>'+stTag(b.materia)+(b.tipo === 'esercizi' ? '<span class="st-k">esercizi</span>' : b.tipo === 'teoria' ? '<span class="st-k">teoria</span>' : '')+'</div><div class="st-cosa">'+esc(b.cosa)+'</div>'+(come ? '<div class="st-come"><b>Come:</b> '+esc(come)+'</div>' : '')+(str ? '<div class="st-str">'+esc(str)+'</div>' : '')+'</div></div>';
   });
   h += '</div>';
-  if ((day.ripasso_domande || []).length) h += '<div class="card"><h3>🔁 Domande di ripasso (8:00)</h3>'+day.ripasso_domande.map((q,k) => '<div class="st-li n"><b>'+(k+1)+'.</b> '+esc(q)+'</div>').join('')+'<div class="help">Rispondi a memoria sul quaderno, poi controlla.</div></div>';
+  if ((day.ripasso_domande || []).length) h += '<div class="card"><h3>🔁 Domande di ripasso (8:00)</h3>'+day.ripasso_domande.map((q,k) => '<div class="st-li n"><b>'+(k+1)+'.</b> '+esc(q)+'</div>').join('')+'<div class="help">Rispondi a memoria, poi controlla.</div></div>';
   const lz = day.lezione_analisi;
   if (lz && lz.testo){
     h += '<div class="card"><button class="bigb" data-a="stLez"><span>📐 '+esc(lz.titolo || ('Analisi 1 · Lezione '+(lz.numero || '')))+'</span>'+(S.stLez ? I.up : I.chev)+'</button>'+(S.stLez ? '<div style="margin-top:12px">'+stMd(lz.testo)+'</div>' : '')+'</div>';
@@ -1152,12 +1166,10 @@ function renderStOggi(){
   if (day.report){
     const r = typeof day.report === 'string' ? day.report : (day.report.testo || '');
     h += '<div class="card"><h3>📝 Il tuo report</h3><div class="rt">'+esc(r)+'</div>'+(day.report.feedback ? '<div class="help" style="margin-top:8px"><b>Claude:</b> '+esc(day.report.feedback)+'</div>' : '')+'</div>';
-  } else if (d <= today()) h += '<div class="card st-rep"><b>📝 Report delle 17:30</b><div class="help" style="margin:4px 0 0">Scrivi due righe a Claude nella chat del progetto <b>Studio</b>: cosa hai fatto, cosa no, com’è andata. Claude segna i blocchi e domani adatta il piano.</div></div>';
-  const dub = Object.entries(S.c.studio_dubbi || {}).filter(([id,x]) => x.stato !== 'chiuso');
-  if (dub.length) h += '<div class="card"><h3>❓ Dubbi aperti ('+dub.length+')<span class="sub"><button class="mini" data-a="stTab" data-t="dubbi">Vedi</button></span></h3><div class="help" style="margin:0">Claude li mette nel piano del giorno dopo (15 minuti ciascuno).</div></div>';
+  } else if (d <= today()) h += '<div class="card st-rep"><b>📝 Report di fine giornata</b><div class="help" style="margin:4px 0 0">Scrivi due righe a Claude nella chat del progetto <b>Studio</b>: cosa hai fatto, cosa no. Claude segna i blocchi e, se serve, sposta il resto nei margini.</div></div>';
   return h + stProgressCard();
 }
-const ST_AN_TOT = 23;
+const ST_AN_TOT = 22;
 function stAnalisiDone(){
   // lezioni di Analisi 1 fatte: giorni con un blocco "Analisi 1" spuntato (una lezione per numero)
   const got = new Set();
@@ -1169,8 +1181,8 @@ function stAnalisiDone(){
 }
 function stProgressCard(){
   const r = stDoneAll();
-  let h = '<div class="sec-t">Avanzamento fino al 30 dicembre</div><div class="card">';
-  ST_MAT.forEach(m => { const x = r[m]; const p = x.tot ? Math.round(x.done/x.tot*100) : 0;
+  let h = '<div class="sec-t">Avanzamento</div><div class="card">';
+  ST_MAT.forEach(m => { const x = r[m]; if (!x.tot) return; const p = x.tot ? Math.round(x.done/x.tot*100) : 0;
     h += '<div class="st-pr"><div class="st-prh">'+stTag(m)+'<span>'+x.done+' / '+x.tot+' blocchi · '+p+'%</span></div><div class="prog"><i style="width:'+p+'%;background:'+ST_COL[m]+'"></i></div></div>'; });
   const an = stAnalisiDone(); const ap = Math.round(an/ST_AN_TOT*100);
   h += '<div class="st-pr"><div class="st-prh">'+stTag('Analisi 1')+'<span>'+an+' / '+ST_AN_TOT+' lezioni · '+ap+'%</span></div><div class="prog"><i style="width:'+ap+'%;background:'+ST_COL['Analisi 1']+'"></i></div></div>';
@@ -1180,7 +1192,7 @@ function stProgressCard(){
 
 function renderStPiano(){
   const P = stPiano(); const giorni = P.giorni || {}; const off = P.giorni_off || {};
-  let h = '<div class="card"><h3>🗓️ Il programma fino al 30 dicembre</h3><div class="help" style="margin:0">'+esc(P.obiettivo || '')+' Tocca un giorno per aprirlo in “Oggi”.</div></div>';
+  let h = '<div class="card"><h3>🗓️ Il programma fino agli esami</h3><div class="help" style="margin:0">'+esc(P.obiettivo || '')+' Tocca un giorno per aprirlo in “Oggi”.</div></div>';
   const all = Object.keys(giorni).concat(Object.keys(off)).filter((v,i,a) => a.indexOf(v) === i).sort();
   let wk = null;
   all.forEach(d => {
@@ -1188,114 +1200,40 @@ function renderStPiano(){
     if (w !== wk){ if (wk) h += '</div>'; wk = w; h += '<div class="sec-t">Settimana dal '+esc(fmt(w,{day:'numeric', month:'long'}))+'</div><div class="card st-wk">'; }
     const isT = d === today(); const day = stDay(d);
     if (!day){ h += '<div class="st-pd off"><div class="st-pdd">'+esc(cap(fmt(d,{weekday:'short', day:'numeric'})))+'</div><div class="st-pdb">🧳 '+esc(off[d])+'</div></div>'; return; }
-    const sb = (day.blocchi || []).filter(b => b.tipo === 'teoria' || b.tipo === 'esercizi' || b.tipo === 'gruppo' || b.tipo === 'recupero');
+    const sb = (day.blocchi || []).filter(b => b.tipo === 'teoria' || b.tipo === 'esercizi' || b.tipo === 'lezione' || b.tipo === 'ripasso' || b.tipo === 'gruppo' || b.tipo === 'recupero');
     const done = sb.filter(b => b.done).length;
     const seen = {}; const rows = [];
     sb.forEach(b => { const k = b.materia; if (!seen[k]){ seen[k] = []; rows.push(k); } seen[k].push(b.cosa); });
     h += '<button class="st-pd'+(isT?' today':'')+'" data-a="stOpen" data-d="'+d+'"><div class="st-pdd">'+esc(cap(fmt(d,{weekday:'short', day:'numeric'})))+(sb.length ? '<small>'+done+'/'+sb.length+'</small>' : '')+'</div><div class="st-pdb">'+(day.nota ? '<div class="st-pdn">📌 '+esc(day.nota)+'</div>' : '')+rows.map(m => '<div class="st-pdr">'+stTag(m)+'<span>'+esc(seen[m].map(c => c.split(':')[0].replace(/\s*\(.*$/,'')).join(' · '))+'</span></div>').join('')+'</div></button>';
   });
   if (wk) h += '</div>';
-  h += '<div class="sec-t">Gennaio: prima di ogni esame</div><div class="card">'+ST_MAT.map(m => { const x = (P.materie || {})[m] || {}; return '<div class="st-pdr" style="margin:6px 0">'+stTag(m)+'<span>'+esc(x.gennaio || '')+'</span></div>'; }).join('')+'</div>';
+  const exs = (cfg().exams || []).filter(e => e.fill).slice().sort((a,b) => a.d.localeCompare(b.d));
+  if (exs.length) h += '<div class="sec-t">Gli esami</div><div class="card">'+exs.map(e => '<div class="st-pdr" style="margin:6px 0">'+stTag(e.s || e.t)+'<span>'+esc(cap(fmt(e.d,{weekday:'long', day:'numeric', month:'long'})))+' · '+esc(e.full || e.t)+'</span></div>').join('')+'</div>';
   return h;
 }
 
-function renderStGuida(){
-  const L = stLeg(); const P = stPiano();
+function renderStMetodo(){
+  const M = (S.c.studio || {}).metodo || {};
   let h = '';
-  h += '<div class="card"><h3>👋 Come funziona lo studio</h3><div class="rt">' +
-    '<div>Tu studi, Claude ti segue. Ogni giorno sai esattamente <b>cosa</b> studiare, <b>come</b> e con quali <b>strumenti</b>. Ogni sera mandi due righe di report e il giorno dopo il piano si adatta.</div>' +
-    '<div class="h">Le 3 cose che usi</div>' +
-    '<div class="b"><b>Messaggio del mattino</b> (attività programmata, lun–gio e sabato alle 6:41): piano del giorno + lezione di Analisi. Leggilo appena sveglio.</div>' +
-    '<div class="b"><b>VF › Studio</b> (questa pagina): il piano di oggi da spuntare, il programma completo, i materiali di Claude, questa guida, i dubbi.</div>' +
-    '<div class="b"><b>Chat del progetto Studio</b> su Claude: l’unico posto dove scrivi tu. Dubbi, domande, foto degli esercizi, report delle 17:30.</div>' +
-    '</div></div>';
-  h += '<div class="card"><h3>🕗 La tua giornata tipo (lun–gio)</h3>' + [
-    ['Appena sveglio','Leggi il messaggio del mattino (piano + lezione di Analisi).'],
-    ['8:00–8:15','Ripasso: rispondi a memoria alle domande sul giorno prima.'],
-    ['8:15–9:15','Analisi 1: lezione del giorno, metodo sul quaderno, 3 esercizi.'],
-    ['9:15–12:30','Materia A (pausa 10:45–11:00). Prima la teoria, poi gli esercizi.'],
-    ['12:30–13:30','Pranzo (40 min) + riposo (20 min).'],
-    ['13:30–17:30','Materia B (pausa 15:30–15:45).'],
-    ['17:30','Report a Claude nella chat del progetto Studio.'],
-    ['Sera','Lezione di finanza (arriva la mattina, la leggi dopo cena).']
-  ].map(([t,x]) => '<div class="st-pause"><span class="tm" style="min-width:86px">'+t+'</span><span>'+x+'</span></div>').join('') +
-  '<div class="help">Venerdì: lavoro, niente studio. Sabato 9:30–12:30: recupero o avanti col programma. Domenica libera.</div></div>';
-  h += '<div class="card"><h3>❓ Quando ti blocchi (regola dei 25 minuti)</h3><div class="rt">' +
-    '<div class="b">Se da più di <b>25 minuti</b> non capisci una cosa, scrivi nella chat del progetto Studio: <b>“? materia, cosa non capisci”</b>. Puoi anche dettarlo a voce.</div>' +
-    '<div class="b"><b>Vai avanti</b> col paragrafo dopo, senza aspettare.</div>' +
-    '<div class="b">Alla pausa leggi la risposta. Se serve più tempo, Claude mette 15 minuti nel piano di domani. Il dubbio compare in “❓ Dubbi” finché non è chiuso.</div>' +
-    '<div class="b">Per l’esame basta capire bene l’80% e saperlo applicare: il resto si sistema nel ripasso.</div>' +
-    '</div></div>';
-  h += '<div class="card"><h3>🤖 Come usare Claude</h3><div class="rt">' +
-    '<div class="b"><b>Foto di un esercizio</b> che hai fatto → te lo corregge e ti dice dove hai sbagliato.</div>' +
-    '<div class="b"><b>“Rispiegami …”</b> → una spiegazione diversa, con un esempio.</div>' +
-    '<div class="b"><b>“Interrogami su …”</b> → domande come il prof (soprattutto prima degli orali).</div>' +
-    '<div class="b"><b>Report delle 17:30</b> → “Fatto: … Non fatto: … Com’è andata: …”.</div>' +
-    '<div class="b"><b>Impegni nuovi</b> (“giovedì non posso studiare”) → Claude sposta il piano.</div>' +
-    '<div class="b">Non chiedere la soluzione prima di averci provato: ti toglie l’allenamento che serve all’esame.</div>' +
-    '</div></div>';
-  if ((L.strumenti || []).length) h += '<div class="card"><h3>🧰 Gli strumenti</h3>'+L.strumenti.map(s => '<div class="st-leg"><div class="st-legh">'+esc(s.icona || '')+' <b>'+esc(s.nome)+'</b> — '+esc(s.cosa || '')+'</div><div class="st-legc">'+esc(s.come || '')+'</div></div>').join('')+'</div>';
-  if ((L.metodo || []).length) h += '<div class="card"><h3>🧠 I metodi</h3>'+L.metodo.map(s => '<div class="st-leg"><div class="st-legh"><b>'+esc(s.nome)+'</b></div><div class="st-legc">'+esc(s.come || '')+'</div></div>').join('')+'</div>';
-  const M = P.materie || {};
-  h += '<div class="card"><h3>📘 Come si studia ogni materia</h3>' + (L.materie || []).map(s => { const x = M[s.nome] || {}; return '<div class="st-leg"><div class="st-legh">'+(ST_COL[s.nome] ? stTag(s.nome) : '<b>'+esc(s.nome)+'</b>')+'</div><div class="st-legc">'+esc(s.come || '')+'</div>'+(x.esame ? '<div class="st-legc"><b>Esame:</b> '+esc(x.esame)+'</div>' : '')+(x.consultazione ? '<div class="st-legc"><b>Solo da consultare:</b> '+esc(x.consultazione)+'</div>' : '')+'</div>'; }).join('') + '</div>';
-  h += '<div class="card"><h3>🗓️ Com’è fatto il piano</h3><div class="rt">' +
-    '<div class="b">Fino al 30 dicembre: la teoria di Meccanica razionale, Topografia e Fisica 2, con gli esercizi principali. Ogni giorno pieno ha 2 materie (mattina e pomeriggio), a rotazione.</div>' +
-    '<div class="b">Prima sempre la <b>teoria</b>, poi gli <b>esercizi</b> dello stesso argomento.</div>' +
-    '<div class="b">I sabati 5, 12 e 19 dicembre sono per i <b>recuperi</b>. Le domeniche e i giorni fuori casa sono liberi.</div>' +
-    '<div class="b">A gennaio: simulazioni d’esame e ripasso prima di ogni appello (le date le controlla Claude lunedì, mercoledì e venerdì e ti avvisa appena escono).</div>' +
-    '<div class="b">Chimica dopo gli esami di gennaio, per l’appello di febbraio.</div>' +
-    '</div></div>';
-  h += '<div class="card"><h3>⏰ Messaggi automatici di Claude</h3>' + [
-    ['6:41 lun–gio e sab','Piano del giorno + lezione di Analisi 1'],
-    ['7:00 ogni giorno','Briefing geopolitica e mercati (lo leggi da gennaio)'],
-    ['7:27 ogni giorno','Lezione di finanza (la leggi dopo cena)'],
-    ['19:13 lun, mer, ven','Controllo delle date degli appelli'],
-    ['Domenica sera','Backup di VF su Google Drive']
-  ].map(([t,x]) => '<div class="st-pause"><span class="tm" style="min-width:118px">'+t+'</span><span>'+x+'</span></div>').join('') + '</div>';
-  return h;
-}
-
-function renderStMat(){
-  const all = Object.entries(S.c.studio_materiali || {}).map(([id,x]) => Object.assign({id}, x)).sort((a,b) => (a.materia || '').localeCompare(b.materia || '') || (a.ordine || 0) - (b.ordine || 0));
-  let h = '<div class="card"><h3>📎 Materiali preparati da Claude</h3><div class="help" style="margin:0">Qui trovi le <b>spiegazioni complete di Topografia</b> (una per blocco di slide), le schede procedura e le domande di teoria. Claude le aggiunge qualche giorno prima di quando ti servono. Tienile aperte insieme alle slide del prof.</div></div>';
-  if (!all.length) return h + '<div class="card"><div class="empty">Ancora nessun materiale. La prima spiegazione (Topografia, blocco 01) arriva prima di martedì 24.</div></div>';
-  let cur = null;
-  all.forEach(x => {
-    if (x.materia !== cur){ if (cur !== null) h += '</div>'; cur = x.materia; h += '<div class="sec-t">'+esc(cur || 'Altro')+'</div><div class="card st-wk">'; }
-    const open = S.stMatOpen === x.id;
-    h += '<div class="st-dub"><button class="bigb" data-a="stMat" data-id="'+esc(x.id)+'"><span>'+esc(x.titolo || x.id)+(x.per ? '<small style="display:block;font-weight:600;color:var(--muted);font-size:12px">Per il '+esc(fmt(x.per,{weekday:'long', day:'numeric', month:'short'}))+'</small>' : '')+'</span>'+(open ? I.up : I.chev)+'</button>'+(open ? '<div style="margin-top:12px">'+stMd(x.testo || '')+'</div>' : '')+'</div>';
+  if (M.intro) h += '<div class="card"><h3>🧭 Il mio metodo</h3><div class="rt"><div>'+esc(M.intro)+'</div></div></div>';
+  (M.sezioni || []).forEach(sz => {
+    h += '<div class="card"><h3>'+(sz.emoji ? esc(sz.emoji)+' ' : '')+esc(sz.titolo || '')+'</h3><div class="rt">'+(sz.voci || []).map(v => '<div class="b">'+esc(v).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')+'</div>').join('')+'</div></div>';
   });
-  if (cur !== null) h += '</div>';
+  if (!h) h = '<div class="card"><div class="empty">Il metodo non è ancora arrivato. Controlla la connessione e riapri VF.</div></div>';
   return h;
 }
 function renderStEsame(){
   const mats = ((S.c.studio || {}).esame || {}).materie || [];
-  let h = '<div class="card"><h3>🎯 Preparazione esame</h3><div class="help" style="margin:0">Per ogni materia i passi da fare, in ordine, per arrivare pronto all’esame. Spunta ogni passo quando l’hai finito.</div></div>';
+  let h = '<div class="card"><h3>🎯 Preparazione esami</h3><div class="help" style="margin:0">Per ogni materia i passi da fare, in ordine, con il periodo in cui farli. Spunta ogni passo quando l’hai finito.</div></div>';
   if (!mats.length) return h + '<div class="card"><div class="empty">Ancora nessuna materia.</div></div>';
   mats.forEach((m, mi) => {
-    const ps = m.passi || [];
-    h += '<div class="card"><h3>'+stTag(m.nome || '')+'<span class="sub">'+ps.filter(x => x.done).length+'/'+ps.length+'</span></h3>';
-    ps.forEach((x, pi) => { h += chkRow(x.done, 'data-a="esChk" data-m="'+mi+'" data-p="'+pi+'"', (pi+1)+'. '+(x.t || '')); });
+    const ps = m.passi || []; const c = ST_COL[m.nome] || '#7A8D96';
+    const ex = (cfg().exams || []).filter(e => e.fill && (e.s === m.nome || (m.nome || '').startsWith(e.s || '~'))).sort((a,b) => a.d.localeCompare(b.d));
+    h += '<div class="card" style="border-top:5px solid '+c+'"><h3><span class="st-mh">'+stTag(m.nome || '')+(m.nota ? '<span class="nt">'+esc(m.nota)+'</span>' : '')+'</span><span class="sub">'+ps.filter(x => x.done).length+'/'+ps.length+'</span></h3>';
+    if (ex.length) h += '<div class="help" style="margin:-2px 0 8px">📝 '+ex.map(e => esc(e.full || e.t)+': '+esc(fmt(e.d,{weekday:'short', day:'numeric', month:'short'}))).join(' · ')+'</div>';
+    ps.forEach((x, pi) => { const at = 'data-a="esChk" data-m="'+mi+'" data-p="'+pi+'"'; h += '<div class="chk'+(x.done ? ' done' : '')+'"><button class="box" '+at+' aria-label="Spunta">'+I.check+'</button><div class="t" '+at+'>'+(x.q ? '<span class="st-q2">'+esc(x.q)+'</span><br>' : '')+esc((pi+1)+'. '+(x.t || ''))+'</div></div>'; });
     h += '</div>';
   });
-  return h;
-}
-const ST_DUB_MAT = ['Analisi 1','Meccanica razionale','Topografia','Fisica 2'];
-function renderStDubbi(){
-  const all = Object.entries(S.c.studio_dubbi || {}).map(([id,x]) => Object.assign({id}, x)).sort((a,b) => (b.data || '').localeCompare(a.data || ''));
-  const open = all.filter(x => x.stato !== 'chiuso'), closed = all.filter(x => x.stato === 'chiuso');
-  let h = '<div class="card"><h3>❓ Come funzionano i dubbi</h3><div class="help" style="margin:0">Scrivi il dubbio qui sotto nella sua materia, oppure “? materia, cosa non capisci” nella chat del progetto Studio. Claude li legge: se si spiega in pochi minuti te lo spiega subito, altrimenti lo mette nel piano del giorno dopo. Quando l’hai capito tocca ✓.</div></div>';
-  const mats = ST_DUB_MAT.slice(); open.forEach(x => { const m = x.materia || 'Altro'; if (!mats.includes(m)) mats.push(m); });
-  h += '<div class="sec-t">📚 Studio · aperti ('+open.length+')</div>';
-  mats.forEach((m, mi) => {
-    const list = open.filter(x => (x.materia || 'Altro') === m);
-    h += '<div class="card"><h3>'+stTag(m)+'<span class="sub">'+(list.length ? list.length+(list.length === 1 ? ' aperto' : ' aperti') : '')+'</span></h3>' +
-      (list.length ? list.map(x => '<div class="st-dub"><div class="st-bt"><span class="tm">'+esc(x.data ? fmt(x.data,{day:'numeric', month:'short'}) : '')+'</span><span style="margin-left:auto;display:flex;gap:14px"><button class="mini" data-a="dubDone" data-id="'+esc(x.id)+'">✓ Capito</button><button class="mini" style="color:var(--muted)" data-a="dubDel" data-id="'+esc(x.id)+'">Elimina</button></span></div><div class="st-cosa">'+esc(x.testo || '')+'</div>'+(x.spiegazione ? '<div class="st-come" style="text-align:left">'+stMd(x.spiegazione)+'</div>' : '')+(x.pianificato_per ? '<div class="st-str">Nel piano del '+esc(fmt(x.pianificato_per,{weekday:'long', day:'numeric', month:'short'}))+'</div>' : '')+'</div>').join('') : '<div class="empty" style="padding:6px 0">Nessun dubbio 👌</div>') +
-      '<form class="add" data-f="dubAdd" data-m="'+esc(m)+'"><input name="t" placeholder="Scrivi un dubbio…" autocomplete="off" data-focus="dub-'+mi+'"><button aria-label="Aggiungi dubbio">'+I.plus+'</button></form></div>';
-  });
-  if (closed.length) h += '<div class="sec-t">Risolti ('+closed.length+')</div><div class="card">' + closed.map(x => '<div class="st-dub cl"><div class="st-bt">'+(x.materia ? stTag(x.materia) : '')+'<span class="tm">'+esc(x.data ? fmt(x.data,{day:'numeric', month:'short'}) : '')+'</span><span class="st-k">✓ risolto</span><span style="margin-left:auto"><button class="mini" style="color:var(--muted)" data-a="dubDone" data-id="'+esc(x.id)+'">Riapri</button></span></div><button style="display:block;width:100%;text-align:left" data-a="stDub" data-id="'+esc(x.id)+'"><div class="st-cosa">'+esc(x.testo || '')+'</div>'+(S.stDubOpen === x.id && x.spiegazione ? '<div class="st-come" style="text-align:left">'+stMd(x.spiegazione)+'</div>' : (x.spiegazione ? '<div class="st-str">Tocca per rileggere la spiegazione</div>' : ''))+'</button></div>').join('') + '</div>';
-  const reps = Object.entries(S.c.studio_giorni || {}).filter(([d,x]) => x.report).sort((a,b) => b[0].localeCompare(a[0]));
-  h += '<div class="sec-t">I tuoi report</div><div class="card">' + (reps.length ? reps.map(([d,x]) => { const r = typeof x.report === 'string' ? x.report : (x.report.testo || ''); return '<div class="st-dub"><div class="st-bt"><span class="tm">'+esc(cap(fmt(d,{weekday:'long', day:'numeric', month:'short'})))+'</span></div><div class="st-cosa">'+esc(r)+'</div>'+(x.report.feedback ? '<div class="st-str"><b>Claude:</b> '+esc(x.report.feedback)+'</div>' : '')+'</div>'; }).join('') : '<div class="empty">Ancora nessun report. Il primo alle 17:30 del primo giorno di studio.</div>') + '</div>';
   return h;
 }
 function stToggle(i){
@@ -1380,6 +1318,7 @@ function sheetDay(date){
   let b = '';
   if (S.dayNote) b += '<div class="daynote-card"><h3>📝 Note del giorno</h3><textarea class="field" id="dayNoteText" data-focus="dayNote" placeholder="Scrivi qui le note di questo giorno…">'+esc(note)+'</textarea><div class="btns"><button class="pill ghost" data-a="dayNoteCancel">Annulla</button><button class="pill" data-a="dayNoteSave">Salva</button></div></div>';
   else b += '<button class="daynote" data-a="dayNoteOpen">📝 Note'+(note.trim() ? '<span class="pv">'+esc(note.trim().split('\n')[0])+'</span><span class="pd"></span>' : '<span class="pv">Tocca per scrivere</span>')+'</button>';
+  labelsOn(date).forEach(l => { b += '<div class="daylb" style="--lc:'+esc(l.c)+'"><i></i>📚 '+esc(l.t)+'</div>'; });
   examsOn(date).forEach(e => { b += '<div class="dayex" style="--ec:'+esc(e.c)+'"><i></i>📝 '+esc(e.full || e.t)+'</div>'; });
   b += '<button class="dayfill'+(doc.fill ? ' on' : '')+'" data-a="dayFill"><span class="sq">'+(doc.fill ? I.check : '')+'</span>Riempi giorno<span class="pv">'+(doc.fill ? 'Colorato nel calendario' : 'Colora questo giorno nel calendario')+'</span></button>';
   b += '<button class="dayfill bd'+(doc.border ? ' on' : '')+'" data-a="dayBorder"><span class="sq">'+(doc.border ? I.check : '')+'</span>Colora bordo<span class="pv">'+(doc.border ? 'Bordo colorato nel calendario' : 'Colora solo il contorno del giorno')+'</span></button>';
@@ -1620,10 +1559,6 @@ const A = {
   goStudio(){ S.sheet = null; S.side = false; S.mete = false; S.view = 'studio'; S.stTab = 'oggi'; S.stDate = today(); S.stLez = false; render(true); const m = $('main'); if (m) m.scrollTop = 0; },
   stLez(){ S.stLez = !S.stLez; render(true); },
   esChk(el){ const st = S.c.studio || {}; const e = JSON.parse(JSON.stringify(st.esame || {materie:[]})); const m = e.materie[+el.dataset.m]; if (!m || !m.passi[+el.dataset.p]) return; const x = m.passi[+el.dataset.p]; x.done = !x.done; put('studio/esame', e); render(true); },
-  stMat(el){ S.stMatOpen = S.stMatOpen === el.dataset.id ? null : el.dataset.id; render(true); },
-  stDub(el){ S.stDubOpen = S.stDubOpen === el.dataset.id ? null : el.dataset.id; render(true); },
-  dubDone(el){ const id = el.dataset.id; const x = (S.c.studio_dubbi || {})[id]; if (!x) return; const n = Object.assign({}, x, {stato: x.stato === 'chiuso' ? 'aperto' : 'chiuso'}); put('studio_dubbi/'+id, n); toast(n.stato === 'chiuso' ? 'Dubbio risolto ✓' : 'Dubbio riaperto'); render(true); },
-  dubDel(el){ const id = el.dataset.id; if (!confirm('Eliminare questo dubbio?')) return; del('studio_dubbi/'+id); render(true); },
   settings(){ openSheet({type:'settings'}); },
   tab(el){ S.tab = el.dataset.t; S.sideTop = true; lsSet('tab', S.tab); render(true); },
   calPrev(){ const [y,m] = S.month.split('-').map(Number); S.month = ym(ymd(new Date(y, m-2, 1))); render(true); },
@@ -1867,7 +1802,6 @@ document.addEventListener('submit', ev => {
   else if (kind === 'catAdd'){ const id = 'c'+uid(); putCfg({cats: cats().concat([{id, name:v, kind:f.dataset.kind}])}); S.openCat['list:'+id] = true; }
   else if (kind === 'fixedAdd'){ const w = parseWeek(cfg().week); w.fixed.push(v); putCfg({week: weekToText(w)}); }
   else if (kind === 'meteAdd'){ putPage('mete', {items:(page('mete').items||[]).concat([{id:uid(), text:v, done:false, group:f.dataset.g || 'Privata'}])}); }
-  else if (kind === 'dubAdd'){ const t = v.charAt(0).toUpperCase() + v.slice(1); put('studio_dubbi/'+uid(), {data: today(), materia: f.dataset.m, testo: t, stato:'aperto', spiegazione:'', pianificato_per:null}); toast('Dubbio aggiunto ✓'); }
   else if (kind === 'folderAdd'){ putCfg({noteFolders:(cfg().noteFolders||[]).concat([{id:'f'+uid(), name:v}])}); }
   inp.value = '';
   render(true);

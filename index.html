@@ -30,7 +30,7 @@
   config/main.exams  [{d:'YYYY-MM-DD', t:etichetta corta, full:testo intero, s:materia, c:colore, fill:true|false}] (etichetta obliqua in alto a destra nel calendario; fill = giorno colorato, false = solo bordo colorato)
   weeks/<lunedì YYYY-MM-DD> { done:[chiave "giorno|testo" o "fix|testo"] }
   tasks/<id>  { text, cat, scope:'week'|'list', done, doneAt, createdAt, week?, fromId? (copia in settimana di un impegno 'list'),
-                start?:'YYYY-MM-DD' | 'corso' (inizio; se già passato = "In corso"; 'corso' = già iniziato, senza segno di inizio nel calendario), due?:'YYYY-MM-DD' (scadenza: etichetta azzurra accanto all'impegno; nel calendario X sottile verde nel giorno di inizio e rossa in quello di fine), startNote?/endNote? (testo scritto dentro il giorno; uguale su più impegni = scritto una volta), when? (testo al posto della scadenza, es. "Durante viaggio"), short?, c? }
+                start?:'YYYY-MM-DD' | 'corso' (inizio; se già passato = "In corso"; 'corso' = già iniziato, senza segno di inizio nel calendario), due?:'YYYY-MM-DD' (scadenza: etichetta azzurra accanto all'impegno; nel calendario X sottile verde nel giorno di inizio e rossa in quello di fine), startNote?/endNote? (testo scritto dentro il giorno; uguale su più impegni = scritto una volta), when? (testo al posto della scadenza, es. "Durante viaggio"), noCal? (true = niente X nel calendario), short?, c? }
   pages/mete  { period, items:[{id,text,done,group?}] (group = titolo sezione, es. Professionale/Privata), character:[testo], characterTitle? }
   pages/soldi { monthly:[{id,text}], checks:{ "YYYY-MM":[id] }, body, hours:[{id,date:'YYYY-MM-DD',h:numero,note?}], rate,
                 banner, dispo:[{id,emoji,title,cifra?|parts?:[{label,val}],uso,dove,fonte,upd}] }
@@ -881,7 +881,7 @@ function duesOn(d){ return Object.values(S.c.tasks || {}).filter(t => t.scope ==
 const PJ_COLS = ['#DB2777','#7C3AED','#0891B2','#B45309','#4F46E5','#65A30D','#C026D3'];
 function pjColor(t){ if (t.c) return t.c; let h = 0; String(t.text).split('').forEach(ch => { h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return PJ_COLS[h % PJ_COLS.length]; }
 function pjNotes(ms){ const out = []; ms.forEach(m => { const n = m.k === 'start' ? (m.t.startNote || 'Inizio: '+m.t.text) : (m.t.endNote || 'Scadenza: '+m.t.text); if (!out.includes(n)) out.push(n); }); return out; }
-function pjMarks(d){ const out = []; Object.values(S.c.tasks || {}).forEach(t => { if (t.scope !== 'list' || t.done) return; if (t.start === d) out.push({t, k:'start'}); if (t.due === d) out.push({t, k:'end'}); }); return out; }
+function pjMarks(d){ const out = []; Object.values(S.c.tasks || {}).forEach(t => { if (t.scope !== 'list' || t.done || t.noCal) return; if (t.start === d) out.push({t, k:'start'}); if (t.due === d) out.push({t, k:'end'}); }); return out; }
 function catBlocks(list, scope){
   const rows = list.map(c => { const ts = tasksOf(scope, c.id); return {c, ts, open: ts.filter(t => !t.done).length}; });
   const pin = r => (r.c.id === 'studio') ? 1 : 0;

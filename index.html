@@ -881,8 +881,8 @@ function renderWeek(){
   if (!w.fixed.length) h += '<div class="help">Nessun impegno fisso. Aggiungilo qui sotto.</div>';
   h += '<form class="add" data-f="fixedAdd"><input name="t" placeholder="Aggiungi impegno fisso…" autocomplete="off" data-focus="fixedAdd"><button aria-label="Aggiungi impegno fisso">'+I.plus+'</button></form></div>';
   h += '<div class="sec-t">Altri impegni della settimana</div>';
-  h += '<div class="help" style="margin-top:-2px">Restano qui (anche quelli fatti, barrati) finché non li togli tu con “Pulisci fatti”. Quelli delle settimane passate si vedono anche in questa settimana. Puoi aggiungere impegni anche in settimane future: scorri con le frecce in alto.</div><div class="row-btns"><button class="pill ghost" data-a="cleanDone">🧹 Pulisci fatti</button></div>';
   h += weekOthers();
+  h += '<div class="help" style="margin-top:10px">Restano qui (anche quelli fatti, barrati) finché non li togli tu con “Pulisci fatti”. Quelli delle settimane passate si vedono anche in questa settimana. Puoi aggiungere impegni anche in settimane future: scorri con le frecce in alto.</div><div class="row-btns"><button class="pill ghost" data-a="cleanDone">🧹 Pulisci fatti</button></div>';
   return h;
 }
 /* altri impegni della settimana: un'unica lista; "Vedi sezione" mostra da quale sezione arrivano */

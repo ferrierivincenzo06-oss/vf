@@ -39,6 +39,7 @@
   impegni fissi in config/main.week: [dal YYYY-MM-DD] = compare solo dalla settimana che contiene quella data
   pages/alimentazione { body } oppure { intro, days:[{d,tag?,free?,colazione?,spuntino?,cena?:testo|{A,B}}] (free = testo unico senza colazione/cena) (A/B = settimane alterne), altNote, pranzo,
                  prep:{sub,intro,ingredients:[[nome,qta]],steps:[testo],note}, shopping:[{id,text,qty}], blocks:[{title,rows:[[k,v]]}] }
+  pages/alimentazione.plans? [{id,label,from?,to?,intro?,meals:[{emoji,title,tag?,hint?,alts:[testo],free?,prep?}]}] → sottoschede cliccabili (al posto di days)
   pages/mete items[].details? { title, cols:[..], rows:[{c:[..],hl?}], note } → pulsante "Vedi dettagli"
   notes/<id>  { folder, title, body, updatedAt }
   studio/piano   { giorni:{ 'YYYY-MM-DD':{ blocchi:[{inizio,fine,materia,tipo:'teoria'|'esercizi'|'lezione'|'gruppo'|'recupero'|'ripasso'|'pausa'|'report',cosa,come?,strumenti?}], obiettivo_minimo, nota?, schema?:'pieno', codici } },
@@ -404,6 +405,9 @@ select.field{width:100%;appearance:none}
 .seg.plans{margin-top:-4px}.seg.plans button{font-size:13px}
 .exm{margin-top:8px;border-top:1px dashed #D5E3E8;padding-top:8px}.exm summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);list-style:none}.exm summary::-webkit-details-marker{display:none}.exm summary::before{content:'▸ ';}.exm[open] summary::before{content:'▾ '}
 .exm .exg{margin-top:8px;font-size:12.5px;color:var(--muted)}.exm .exg b{display:block;font-size:12.5px;color:var(--ink);margin-bottom:2px}.exm .exr{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.exm .exr span:last-child{white-space:nowrap;font-weight:600}.exm .exn{margin-top:8px;font-size:12px;color:var(--muted);font-style:italic}
+.meal{padding:14px 14px 6px}.meal h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.meal .mt{font-size:12px;font-weight:700;color:#0A86A6;background:#E0F4FA;border-radius:999px;padding:3px 9px}.meal .mh{font-size:12px;color:var(--muted);margin:-4px 0 4px}
+.alt{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #EEF3F5;font-size:14px;line-height:1.45}.alt .an{flex:none;font-size:11px;font-weight:800;letter-spacing:.2px;color:#5B3CC4;background:#EEEAFE;border-radius:8px;padding:3px 7px;margin-top:1px;white-space:nowrap}
+.meal .bigb{margin:6px 0 8px}.meal.free{background:#F3F8FA}
 .goals{display:flex;gap:8px;margin-bottom:12px}.goal{flex:1;min-width:0;border-radius:14px;padding:10px 12px;background:#E3F7EF;color:#0B6B4B}.goal.g1{background:#EEEAFE;color:#5B3CC4}
 .goal .gn{font-size:30px;font-weight:800;line-height:1}.goal .gt{font-size:14px;font-weight:700;margin-top:2px}.goal .gw{font-size:12px;font-weight:600;opacity:.8;margin-top:6px}.goal .gb{height:6px;border-radius:3px;background:rgba(255,255,255,.7);margin-top:4px;overflow:hidden}.goal .gb i{display:block;height:100%;background:currentColor;border-radius:3px}
 .lgd{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:12px;font-weight:600;color:var(--muted)}
@@ -1027,7 +1031,7 @@ function renderFisico(){
   h += '<div class="seg"><button class="'+(S.fisTab==='fisico'?'on':'')+'" data-a="fisTab" data-t="fisico">🥊 Allenamento</button><button class="'+(S.fisTab==='alimentazione'?'on':'')+'" data-a="fisTab" data-t="alimentazione">🍲 Alimentazione</button></div>';
   const k = S.fisTab; const pg = page(k);
   if (k === 'fisico' && (pg.week || pg.plans)) return h + renderAllenamento(pg);
-  if (k === 'alimentazione' && pg.days) return h + renderAlimentazione(pg);
+  if (k === 'alimentazione' && (pg.days || pg.plans)) return h + renderAlimentazione(pg);
   h += editableCard(k, k === 'fisico' ? 'Allenamento' : 'Alimentazione', pg.body);
   return h;
 }
@@ -1054,6 +1058,17 @@ function renderAllenamento(p0){
 }
 function renderAlimentazione(p){
   const par = weekParity(weekStart()); let h = '';
+  if (p.plans && p.plans.length){
+    const t = today(); const cp = p.plans.find(x => x.id === S.aliPlan) || p.plans.find(x => (!x.from || t >= x.from) && (!x.to || t <= x.to)) || p.plans[0];
+    h += '<div class="seg plans">' + p.plans.map(x => '<button class="'+(x === cp ? 'on' : '')+'" data-a="aliPlan" data-t="'+esc(x.id)+'">'+esc(x.label)+'</button>').join('') + '</div>';
+    if (cp.intro) h += '<div class="help" style="margin:0 4px 12px">'+esc(cp.intro)+'</div>';
+    (cp.meals || []).forEach(m => {
+      h += '<div class="card meal'+(m.free ? ' free' : '')+'"><h3>'+esc(m.emoji || '')+' '+esc(m.title)+(m.tag ? '<span class="mt">'+esc(m.tag)+'</span>' : '')+'</h3>' + (m.hint ? '<div class="mh">'+esc(m.hint)+'</div>' : '') +
+        (m.free ? '<div class="rt" style="padding-bottom:8px">'+esc(m.free)+'</div>' : '') +
+        (m.alts || []).map((a, i) => '<div class="alt"><span class="an">Alternativa '+(i+1)+'</span><span>'+esc(a)+'</span></div>').join('') +
+        (m.prep ? '<button class="bigb" data-a="prepOpen"><span>Vedi preparazione della domenica</span>'+I.right+'</button>' : '') + '</div>';
+    });
+  } else {
   if (p.intro) h += '<div class="card"><div class="rt">'+esc(p.intro)+'</div></div>';
   h += '<div class="sec-t">🗓️ La settimana</div>';
   (p.days || []).forEach(d => {
@@ -1062,7 +1077,8 @@ function renderAlimentazione(p){
     h += '<div class="card dayc"><h3>'+esc(d.d)+(d.tag ? '<span class="tag">'+esc(d.tag)+'</span>' : '')+'</h3>' + (d.free ? '<div class="rt">'+esc(d.free)+'</div>' : '') + rows.map(r => '<div class="kv"><div class="k">'+r[0]+'</div><div class="v">'+esc(r[1])+'</div></div>').join('') + '</div>';
   });
   if (p.altNote) h += '<div class="help" style="margin:-4px 4px 12px">'+esc(p.altNote)+'</div>';
-  if (p.pranzo) h += '<div class="sec-t">🍱 Pranzo</div><div class="card"><div class="rt" style="margin-bottom:10px">'+esc(p.pranzo)+'</div><button class="bigb" data-a="prepOpen"><span>Vedi preparazione della domenica</span>'+I.right+'</button></div>';
+  }
+  if (p.pranzo && !p.plans) h += '<div class="sec-t">🍱 Pranzo</div><div class="card"><div class="rt" style="margin-bottom:10px">'+esc(p.pranzo)+'</div><button class="bigb" data-a="prepOpen"><span>Vedi preparazione della domenica</span>'+I.right+'</button></div>';
   const list = p.shopping || []; const sel = S.shopSel || (S.shopSel = new Set());
   if (list.length){
     h += '<div class="sec-t">🛒 Spesa della settimana</div><div class="card shop"><h3>Lista<span class="sub"><button class="mini" data-a="shopAll">'+(sel.size === list.length ? 'Deseleziona tutti' : 'Seleziona tutti')+'</button></span></h3>';
@@ -1809,6 +1825,7 @@ const A = {
   pageSave(el){ putPage(el.dataset.k, {body:$('pageText').value}); S.editPage = null; toast('Salvato ✓'); render(true); },
   fisTab(el){ S.fisTab = el.dataset.t; S.editPage = null; render(true); },
   fisPlan(el){ S.fisPlan = el.dataset.t; render(true); },
+  aliPlan(el){ S.aliPlan = el.dataset.t; render(true); },
   folderOpen(el){ S.folder = el.dataset.id; render(true); },
   folderBack(){ S.folder = null; render(true); },
   folderEdit(el){ openSheet({type:'folder', id:el.dataset.id}); },

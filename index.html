@@ -1191,6 +1191,7 @@ function stProgressCard(){
   return h;
 }
 
+function stUniq(a){ const r = []; a.forEach(x => { if (!r.some(y => y === x || y.startsWith(x+' ') || x.startsWith(y+' '))) r.push(x); }); return r; } /* nel Piano ogni voce una volta sola (es. "Fase 1" o "Lezione 18" ripetute) */
 function renderStPiano(){
   const P = stPiano(); const giorni = P.giorni || {}; const off = P.giorni_off || {};
   let h = '<div class="card"><h3>🗓️ Il programma fino agli esami</h3><div class="help" style="margin:0">'+esc(P.obiettivo || '')+' Tocca un giorno per aprirlo in “Oggi”.</div></div>';
@@ -1205,7 +1206,7 @@ function renderStPiano(){
     const done = sb.filter(b => b.done).length;
     const seen = {}; const rows = [];
     sb.forEach(b => { const k = b.materia; if (!seen[k]){ seen[k] = []; rows.push(k); } seen[k].push(b.cosa); });
-    h += '<button class="st-pd'+(isT?' today':'')+'" data-a="stOpen" data-d="'+d+'"><div class="st-pdd">'+esc(cap(fmt(d,{weekday:'short', day:'numeric'})))+(sb.length ? '<small>'+done+'/'+sb.length+'</small>' : '')+'</div><div class="st-pdb">'+(day.nota ? '<div class="st-pdn">📌 '+esc(day.nota)+'</div>' : '')+rows.map(m => '<div class="st-pdr">'+stTag(m)+'<span>'+esc(seen[m].map(c => c.split(':')[0].replace(/\s*\(.*$/,'')).join(' · '))+'</span></div>').join('')+'</div></button>';
+    h += '<button class="st-pd'+(isT?' today':'')+'" data-a="stOpen" data-d="'+d+'"><div class="st-pdd">'+esc(cap(fmt(d,{weekday:'short', day:'numeric'})))+(sb.length ? '<small>'+done+'/'+sb.length+'</small>' : '')+'</div><div class="st-pdb">'+(day.nota ? '<div class="st-pdn">📌 '+esc(day.nota)+'</div>' : '')+rows.map(m => '<div class="st-pdr">'+stTag(m)+'<span>'+esc(stUniq(seen[m].map(c => c.split(':')[0].replace(/\s*\(.*$/,'').replace(/\.$/,''))).join(' · '))+'</span></div>').join('')+'</div></button>';
   });
   if (wk) h += '</div>';
   const exs = (cfg().exams || []).filter(e => e.fill).slice().sort((a,b) => a.d.localeCompare(b.d));

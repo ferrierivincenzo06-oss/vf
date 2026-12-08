@@ -903,8 +903,7 @@ function renderCatList(kind){
   const title = kind === 'pers' ? 'Impegni personali' : 'Cose da fare · Progetti';
   const all = tasksOf('list').filter(t => cats(kind).some(c => c.id === t.cat));
   const dn = all.filter(t => t.done).length;
-  let h = '<div class="card"><h3>'+title+'<span class="sub">'+(all.length-dn)+' da fare</span></h3>'+progress(dn, all.length);
-  h += '<div class="row-btns" style="margin-bottom:0;margin-top:10px"><button class="pill ghost" data-a="cleanDone">🧹 Pulisci fatti</button></div></div>';
+  let h = '<div class="row-btns" style="margin-bottom:12px"><button class="pill ghost" data-a="cleanDone">🧹 Pulisci fatti</button></div>';
   h += catBlocks(cats(kind), 'list');
   h += '<form class="add" data-f="catAdd" data-kind="'+kind+'" style="margin-top:12px"><input name="t" placeholder="Nuova categoria…" autocomplete="off" data-focus="catAdd-'+kind+'"><button aria-label="Aggiungi categoria">'+I.plus+'</button></form>';
   return h;

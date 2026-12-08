@@ -28,6 +28,7 @@
                         border?:true (solo contorno verde acqua nel calendario, giorni particolari; esclude fill) }
   config/main.labels [{from:'YYYY-MM-DD', to:'YYYY-MM-DD', t:testo (es. materia), c:colore}] (etichette in basso nel giorno del calendario: cosa si studia quel giorno)
   config/main.exams  [{d:'YYYY-MM-DD', t:etichetta corta, full:testo intero, s:materia, c:colore, fill:true|false, tag?:true (solo etichetta, senza bordo), em?:emoji nel giorno}] (etichetta obliqua in alto a destra nel calendario; fill = giorno colorato, false = solo bordo colorato)
+  config/main.routinePeriods [{from:'YYYY-MM-DD', to:'YYYY-MM-DD', text}] (in quei giorni la routine è questo testo, uguale tutti i giorni, al posto di quella della settimana)
   weeks/<lunedì YYYY-MM-DD> { done:[chiave "giorno|testo" o "fix|testo"] }
   tasks/<id>  { text, cat, scope:'week'|'list', done, doneAt, createdAt, week?, fromId? (copia in settimana di un impegno 'list'),
                 start?:'YYYY-MM-DD' | 'corso' (inizio; se già passato = "In corso"; 'corso' = già iniziato, senza segno di inizio nel calendario), due?:'YYYY-MM-DD' (scadenza: etichetta azzurra accanto all'impegno; nel calendario X sottile verde nel giorno di inizio e rossa in quello di fine), startNote?/endNote? (testo scritto dentro il giorno; uguale su più impegni = scritto una volta), when? (testo al posto della scadenza, es. "Durante viaggio"), noCal? (true = niente X nel calendario), short?, c? }
@@ -624,7 +625,8 @@ function weekToText(w){
 }
 function routineFor(date){
   const r = cfg().routine || {}; const d = parseD(date).getDay();
-  const t = d === 5 ? r.venerdi : d === 6 ? (r.sab != null ? r.sab : r.weekend) : d === 0 ? (r.dom != null ? r.dom : r.weekend) : (r[WD_KEYS[d]] != null ? r[WD_KEYS[d]] : r.feriale);
+  const per = (cfg().routinePeriods || []).find(p => p.from <= date && date <= p.to);
+  const t = per ? per.text : d === 5 ? r.venerdi : d === 6 ? (r.sab != null ? r.sab : r.weekend) : d === 0 ? (r.dom != null ? r.dom : r.weekend) : (r[WD_KEYS[d]] != null ? r[WD_KEYS[d]] : r.feriale);
   return parseRoutine(t).map(g => ({title:g.title, items:g.items.map(x => itemOn(x, date)).filter(x => x)})).filter(g => g.items.length);
 }
 /* tag in fondo alla voce: [lun mer ven] solo quei giorni; [alterna A|B] settimane alterne */

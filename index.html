@@ -191,6 +191,10 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .wcnt span{font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap}
 .wcnt.ok .prog i{background:var(--mint)}
 .wcnt.ok span{color:#0E9F6E}
+.chk.hl{background:linear-gradient(135deg,#ECFDF5,#E0F7FA);border:1.5px solid #A7E9D3;border-radius:16px;padding:12px;margin:2px 0 10px}
+.chk.hl .t{font-weight:800;color:#0F5E4C}
+.chk.hl .wcnt .prog{height:11px;background:#fff}
+.chk.hl .wcnt span{font-size:13px;color:#0F766E}
 .prog-l{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:600}
 /* checklist */
 .chk{display:flex;align-items:flex-start;gap:10px;padding:7px 0}
@@ -699,19 +703,22 @@ function visibleItems(list, ws){
     if (f){ until = f[1]; raw = raw.replace(f[0], '').trim(); }
     const sd = raw.match(/\s*\[dal\s+(\d{4}-\d{2}-\d{2})\]/i);
     if (sd){ since = sd[1]; raw = raw.replace(sd[0], '').trim(); }
+    let su = null, hl = false; const sm = raw.match(/\s*\[su\s+(\d+)\]/i); if (sm){ su = +sm[1]; raw = raw.replace(sm[0], '').trim(); }
+    const em = raw.match(/\s*\[evidenza\]/i); if (em){ hl = true; raw = raw.replace(em[0], '').trim(); }
     let cnt = null; const cm = raw.match(/\s*\[conta\s+([^\]]+)\]/i);
-    if (cm){ const cx = cm[1].trim().match(/^(.*?)(?:\s+x(\d+))?$/i); cnt = {item: cx[1].trim(), mult: +(cx[2] || 1)}; raw = raw.replace(cm[0], '').trim(); }
+    if (cm){ const cx = cm[1].trim().match(/^(.*?)(?:\s+x(\d+))?$/i); cnt = {item: cx[1].trim(), items: cx[1].split('|').map(x => x.trim()).filter(Boolean), mult: +(cx[2] || 1), su}; raw = raw.replace(cm[0], '').trim(); }
     const m2 = raw.match(/\s*\[alterna(?:\s+([AB]))?\]\s*$/i);
-    if (!m2) return {text: raw, alt: false, idx, until, since, cnt};
-    return {text: raw.replace(m2[0], '').trim(), alt: true, on: (m2[1] || 'A').toUpperCase(), idx, until, since, cnt};
+    if (!m2) return {text: raw, alt: false, idx, until, since, cnt, hl};
+    return {text: raw.replace(m2[0], '').trim(), alt: true, on: (m2[1] || 'A').toUpperCase(), idx, until, since, cnt, hl};
   }).filter(x => (!x.alt || x.on === p) && !(x.until && ws > x.until) && !(x.since && addDays(ws, 6) < x.since));
 }
-/* impegni fissi "ALMENO N ..." con [conta VOCE ROUTINE (xM)]: conta i giorni della settimana in cui la voce è spuntata */
+/* impegni fissi "ALMENO N ..." con [conta VOCE ROUTINE (xM)]: conta i giorni della settimana in cui la voce è spuntata.
+   [conta A|B|C] conta più voci (1 per voce al giorno); [su N] = obiettivo se nel testo non c'è ALMENO N; [evidenza] = riga messa in risalto */
 function weekCount(it, ws){
   if (!it.cnt) return null;
-  const n = (it.text.match(/ALMENO\s+(\d+)/i) || [])[1]; if (!n) return null;
-  const key = x => strip(String(x).toUpperCase()).trim(); const want = key(it.cnt.item);
-  let c = 0; for (let i = 0; i < 7; i++){ const doc = S.c.days[addDays(ws, i)] || {}; if ((doc.done || []).some(x => key(x) === want || key(x).startsWith(want+' '))) c += it.cnt.mult; }
+  const n = it.cnt.su || (it.text.match(/ALMENO\s+(\d+)/i) || [])[1]; if (!n) return null;
+  const key = x => strip(String(x).toUpperCase()).trim(); const wants = (it.cnt.items || [it.cnt.item]).map(key);
+  let c = 0; for (let i = 0; i < 7; i++){ const doc = S.c.days[addDays(ws, i)] || {}; wants.forEach(want => { if ((doc.done || []).some(x => key(x) === want || key(x).startsWith(want+' '))) c += it.cnt.mult; }); }
   return {c, n: +n};
 }
 function weekCountBar(wc){
@@ -867,7 +874,7 @@ function renderWeek(){
   const lbl = diff === 0 ? 'Questa settimana' : diff === 1 ? 'Settimana prossima' : diff === -1 ? 'Settimana scorsa' : diff > 0 ? 'Tra '+diff+' settimane' : (-diff)+' settimane fa';
   let h = '<div class="card"><div class="wnav"><button class="ibtn" data-a="weekPrev" aria-label="Settimana precedente">'+I.left+'</button><div class="wnav-t"><b>'+fmt(ws,{day:'numeric',month:'short'})+' – '+fmt(end,{day:'numeric',month:'short'})+'</b><span>'+lbl+'</span></div><button class="ibtn" data-a="weekNext" aria-label="Settimana successiva">'+I.right+'</button></div>' + (isCur ? '' : '<div style="text-align:center;margin:-2px 0 8px"><button class="mini" data-a="weekToday">↩ Torna a questa settimana</button></div>') + progress(dn,total)+'</div>';
   h += '<div class="sec-t">Impegni fissi della settimana</div><div class="card">';
-  fixedV.forEach((it,i) => { h += chkRow(done.has('fix|'+it.text), 'data-a="weekChk" data-k="fix" data-i="'+i+'"', it.text, (it.alt ? '<span class="alt">ogni 2 sett.</span>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button>', '', '', weekCountBar(weekCount(it, ws))); });
+  fixedV.forEach((it,i) => { h += chkRow(done.has('fix|'+it.text), 'data-a="weekChk" data-k="fix" data-i="'+i+'"', it.text, (it.alt ? '<span class="alt">ogni 2 sett.</span>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button>', '', it.hl ? 'hl' : '', weekCountBar(weekCount(it, ws))); });
   if (w.fixed.length && !fixedV.length) h += '<div class="help">Questa settimana nessun impegno fisso.</div>';
   if (!w.fixed.length) h += '<div class="help">Nessun impegno fisso. Aggiungilo qui sotto.</div>';
   h += '<form class="add" data-f="fixedAdd"><input name="t" placeholder="Aggiungi impegno fisso…" autocomplete="off" data-focus="fixedAdd"><button aria-label="Aggiungi impegno fisso">'+I.plus+'</button></form></div>';

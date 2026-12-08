@@ -402,6 +402,8 @@ select.field{width:100%;appearance:none}
 .wkd.k-gym{background:#EEEAFE}.wkd.k-gym .tt{color:#6D4BD8}
 .wkd.k-opt.k-dbox{background:#F1FAFD;border-color:#9FD3E3}
 .seg.plans{margin-top:-4px}.seg.plans button{font-size:13px}
+.goals{display:flex;gap:8px;margin-bottom:12px}.goal{flex:1;min-width:0;border-radius:14px;padding:10px 12px;background:#E3F7EF;color:#0B6B4B}.goal.g1{background:#EEEAFE;color:#5B3CC4}
+.goal .gn{font-size:30px;font-weight:800;line-height:1}.goal .gt{font-size:14px;font-weight:700;margin-top:2px}.goal .gw{font-size:12px;font-weight:600;opacity:.8;margin-top:6px}.goal .gb{height:6px;border-radius:3px;background:rgba(255,255,255,.7);margin-top:4px;overflow:hidden}.goal .gb i{display:block;height:100%;background:currentColor;border-radius:3px}
 .lgd{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:12px;font-weight:600;color:var(--muted)}
 .lgd i{display:inline-block;width:10px;height:10px;border-radius:4px;margin-right:5px;vertical-align:-1px}
 .kv{display:flex;gap:10px;padding:8px 0;align-items:flex-start}
@@ -1036,10 +1038,13 @@ function renderAllenamento(p0){
   if (p0.plans && p0.plans.length){
     const cp = curPlan(p0);
     h += '<div class="seg plans">' + p0.plans.map(x => '<button class="'+(x === cp ? 'on' : '')+'" data-a="fisPlan" data-t="'+esc(x.id)+'">'+esc(x.label)+'</button>').join('') + '</div>';
-    p = Object.assign({rec: p0.rec}, cp);
+    p = Object.assign({rec: p0.rec, goals: (p0.goals || {})[cp.id]}, cp);
   }
   if (p.summary) h += '<div class="card"><h3>🎯 La settimana</h3><div class="rt">'+esc(p.summary)+'</div></div>';
-  h += '<div class="card"><div class="wk7">' + (p.week || []).map(d => '<div class="wkd k-'+esc(d.kind || 'rest').replace(/\s+/g, ' k-')+'"><div class="dn">'+esc(d.d)+'</div><div class="em">'+esc(d.emoji || '')+'</div><div class="tt">'+esc(d.title || '')+'</div>'+(d.time ? '<div class="tm">'+esc(d.time)+'</div>' : '')+'</div>').join('') + '</div>' +
+  const gws = weekStart(); const gkey = x => strip(String(x).toUpperCase()).trim();
+  const gcount = it => { const w = gkey(it); let c = 0; for (let i = 0; i < 7; i++){ const doc = S.c.days[addDays(gws, i)] || {}; if ((doc.done || []).some(x => gkey(x) === w || gkey(x).startsWith(w+' '))) c++; } return c; };
+  const goalsH = (p.goals || []).length ? '<div class="goals">' + p.goals.map((g, i) => { const c = g.item ? gcount(g.item) : null; return '<div class="goal g'+(i%2)+'"><div class="gn">'+esc(g.e || '')+' '+esc(g.n)+'</div><div class="gt">'+esc(g.t)+'</div>'+(c != null ? '<div class="gw">Questa settimana: '+c+' su '+esc(g.n)+(c >= g.n ? ' ✓' : '')+'</div><div class="gb"><i style="width:'+Math.min(100, Math.round(c / g.n * 100))+'%"></i></div>' : '')+'</div>'; }).join('') + '</div>' : '';
+  h += '<div class="card">' + goalsH + '<div class="wk7">' + (p.week || []).map(d => '<div class="wkd k-'+esc(d.kind || 'rest').replace(/\s+/g, ' k-')+'"><div class="dn">'+esc(d.d)+'</div><div class="em">'+esc(d.emoji || '')+'</div><div class="tt">'+esc(d.title || '')+'</div>'+(d.time ? '<div class="tm">'+esc(d.time)+'</div>' : '')+'</div>').join('') + '</div>' +
     '<div class="lgd">' + (p.legend || [['#BFE6F2','Boxe'],['#BFEBD8','Corsa'],['#F3F8FA;border:1.5px dashed #BFD9E0','Facoltativa / a scelta']]).map(l => '<span><i style="background:'+esc(l[0])+'"></i>'+esc(l[1])+'</span>').join('') + '</div></div>';
   const rec = p.rec || {};
   (p.blocks || []).forEach(b => { h += '<div class="card"><h3>'+esc(b.title)+'</h3>' + (b.sub ? '<div class="help" style="margin:-4px 0 6px">'+esc(b.sub)+'</div>' : '') + (b.rows || []).map(r => '<div class="kv"><div class="k">'+esc(r[0])+'</div><div class="v">'+esc(r[1])+(r[2] ? '<div class="recw">Il mio record: <input class="rin" data-rec="'+esc(r[2])+'" placeholder="es. 1:30" value="'+esc(rec[r[2]] || '')+'"></div>' : '')+'</div></div>').join('') + '</div>'; });

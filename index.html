@@ -30,7 +30,7 @@
   config/main.exams  [{d:'YYYY-MM-DD', t:etichetta corta, full:testo intero, s:materia, c:colore, fill:true|false}] (etichetta obliqua in alto a destra nel calendario; fill = giorno colorato, false = solo bordo colorato)
   weeks/<lunedì YYYY-MM-DD> { done:[chiave "giorno|testo" o "fix|testo"] }
   tasks/<id>  { text, cat, scope:'week'|'list', done, doneAt, createdAt, week?, fromId? (copia in settimana di un impegno 'list'),
-                start?:'YYYY-MM-DD' (inizio; se già passato = "In corso"), due?:'YYYY-MM-DD' (scadenza: etichetta azzurra accanto all'impegno + etichetta obliqua bianca bordo viola nel calendario), short? (nome corto nel calendario) }
+                start?:'YYYY-MM-DD' (inizio; se già passato = "In corso"), due?:'YYYY-MM-DD' (scadenza: etichetta azzurra accanto all'impegno; nel calendario colonnina a destra nel giorno di inizio e di fine), short? (nome corto nel calendario), c? (colore) }
   pages/mete  { period, items:[{id,text,done,group?}] (group = titolo sezione, es. Professionale/Privata), character:[testo], characterTitle? }
   pages/soldi { monthly:[{id,text}], checks:{ "YYYY-MM":[id] }, body, hours:[{id,date:'YYYY-MM-DD',h:numero,note?}], rate,
                 banner, dispo:[{id,emoji,title,cifra?|parts?:[{label,val}],uso,dove,fonte,upd}] }
@@ -94,6 +94,17 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .day:hover{background:var(--soft)}
 .day.out>*{opacity:.28}
 .day .rw{position:relative;width:40px;height:40px;display:grid;place-items:center}
+.day{padding-right:10px}
+@media (min-width:700px){.day{padding-right:30px}}
+/* inizio/fine impegni (progetti): colonnina a destra, bianca con bordo del colore dell'impegno */
+.day.haspj{padding-right:15px}
+.day.haspj .rw{width:34px;height:34px}
+.day.haspj .rw svg{width:100%;height:100%}
+.day .pjs{position:absolute;top:2px;bottom:2px;right:2px;width:12px;display:flex;flex-direction:column;gap:2px;z-index:1;pointer-events:none}
+.day .pjc{flex:1;min-height:0;background:#fff;border:1.5px solid var(--pc);color:var(--pc);border-radius:4px;writing-mode:vertical-rl;font-size:6.5px;font-weight:800;line-height:9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0}
+.day.haslb .pjs{bottom:14px}
+.day.haslb.two .pjs{bottom:25px}
+@media (min-width:700px){.day.haspj{padding-right:110px}.day.haspj .rw{width:40px;height:40px}.day .pjs{width:104px;right:5px;top:6px;bottom:auto;gap:4px}.day .pjc{flex:none;writing-mode:horizontal-tb;font-size:10px;line-height:15px;padding:1px 5px;text-align:left;border-radius:6px}}
 .day .rw svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .day .n{font-weight:700;font-size:15px;position:relative}
 .day.today .rw{background:var(--grad);border-radius:50%;color:#fff}
@@ -112,8 +123,6 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .day .rib.dk{color:#13262E}
 .day .rib.inv{background:#fff;color:var(--rc)}
 .day .rib.inv.dk{color:#8A6A00}
-.day .rib.pj{background:#fff;color:#7C3AED;border-top:1px solid #8B5CF6;border-bottom:1px solid #8B5CF6;line-height:8px}
-@media (min-width:700px){.day .rib.pj{line-height:11px}}
 .dayex.pj{border-style:dashed}
 @media (min-width:700px){.day .rib{font-size:9.5px;line-height:13px;width:112px;top:calc(17px + var(--k)*14px);right:calc(-24px + var(--k)*14px)}}
 .dayex{display:flex;align-items:center;gap:10px;border-radius:14px;padding:10px 12px;margin-bottom:8px;font-weight:700;font-size:14px;background:#fff;border:2px solid var(--ec);color:var(--ink)}
@@ -180,6 +189,11 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .sec-t{font-size:11.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:14px 2px 8px}
 .prog{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:2px 0 4px}
 .prog i{display:block;height:100%;background:var(--grad);border-radius:99px;transition:width .3s}
+.wcnt{display:flex;align-items:center;gap:8px;margin-top:6px;text-decoration:none}
+.wcnt .prog{flex:1;margin:0;height:7px}
+.wcnt span{font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.wcnt.ok .prog i{background:var(--mint)}
+.wcnt.ok span{color:#0E9F6E}
 .prog-l{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:600}
 /* checklist */
 .chk{display:flex;align-items:flex-start;gap:10px;padding:7px 0}
@@ -672,10 +686,25 @@ function visibleItems(list, ws){
   return (list || []).map((raw0, idx) => {
     let raw = raw0, until = null; const f = raw.match(/\s*\[fino\s+(\d{4}-\d{2}-\d{2})\]\s*$/i);
     if (f){ until = f[1]; raw = raw.replace(f[0], '').trim(); }
-    const m = raw.match(/\s*\[alterna(?:\s+([AB]))?\]\s*$/i);
-    if (!m) return {text: raw, alt: false, idx, until};
-    return {text: raw.replace(m[0], '').trim(), alt: true, on: (m[1] || 'A').toUpperCase(), idx, until};
+    let cnt = null; const cm = raw.match(/\s*\[conta\s+([^\]]+)\]/i);
+    if (cm){ const cx = cm[1].trim().match(/^(.*?)(?:\s+x(\d+))?$/i); cnt = {item: cx[1].trim(), mult: +(cx[2] || 1)}; raw = raw.replace(cm[0], '').trim(); }
+    const m2 = raw.match(/\s*\[alterna(?:\s+([AB]))?\]\s*$/i);
+    if (!m2) return {text: raw, alt: false, idx, until, cnt};
+    return {text: raw.replace(m2[0], '').trim(), alt: true, on: (m2[1] || 'A').toUpperCase(), idx, until, cnt};
   }).filter(x => (!x.alt || x.on === p) && !(x.until && ws > x.until));
+}
+/* impegni fissi "ALMENO N ..." con [conta VOCE ROUTINE (xM)]: conta i giorni della settimana in cui la voce è spuntata */
+function weekCount(it, ws){
+  if (!it.cnt) return null;
+  const n = (it.text.match(/ALMENO\s+(\d+)/i) || [])[1]; if (!n) return null;
+  const key = x => strip(String(x).toUpperCase()).trim(); const want = key(it.cnt.item);
+  let c = 0; for (let i = 0; i < 7; i++){ const doc = S.c.days[addDays(ws, i)] || {}; if ((doc.done || []).some(x => key(x) === want || key(x).startsWith(want+' '))) c += it.cnt.mult; }
+  return {c, n: +n};
+}
+function weekCountBar(wc){
+  if (!wc) return '';
+  const p = Math.min(100, Math.round(wc.c / wc.n * 100)); const ok = wc.c >= wc.n;
+  return '<div class="wcnt'+(ok ? ' ok' : '')+'"><div class="prog"><i style="width:'+p+'%"></i></div><span>'+wc.c+' su '+wc.n+(ok ? ' ✓' : '')+'</span></div>';
 }
 function weekGroups(w, ws){
   const order = [1,2,3,4,5,'w',6,0]; const out = [];
@@ -796,9 +825,9 @@ function renderCalendar(){
     const exCls = (exF ? ' exf'+(exDark(exF.c) ? ' exdk' : '') : '');
     const lbs = labelsOn(d);
     const lbH = lbs.length ? '<span class="lbs">'+lbs.slice(0,2).map(l => '<span class="lb'+(exDark(l.c) ? ' dk' : '')+'" style="--lc:'+esc(l.c)+'">'+esc(l.t)+'</span>').join('')+'</span>' : '';
-    const dus = duesOn(d);
-    const ribs = ex.map((e, k) => '<span class="rib'+(e.fill ? ' inv' : '')+(exDark(e.c) ? ' dk' : '')+'" style="--rc:'+esc(e.c)+';--k:'+k+'">'+esc(e.t)+'</span>').join('') + (dus.length ? '<span class="rib pj" style="--k:'+ex.length+'">'+esc(dus.length > 1 ? dus.length+' scadenze' : (dus[0].short || dus[0].text))+'</span>' : '');
-    h += '<button class="day'+(out?' out':'')+(isT?' today':'')+((S.c.days[d] || {}).fill ? ' fill' : '')+exCls+(lbs.length ? ' haslb'+(lbs.length > 1 ? ' two' : '') : '')+'"'+exSt+((ex.length || dus.length) ? ' title="'+esc(ex.map(e => e.full || e.t).concat(dus.map(t => 'Scadenza: '+t.text)).join(' · '))+'"' : '')+' data-a="openDay" data-d="'+d+'">'+ribs+'<span class="rw">'+(showRing ? ring(st.frac, col, 40) : '')+'<span class="n">'+parseD(d).getDate()+'</span></span><span class="dots">'+(st.extras ? '<span class="dot"></span>' : '')+(st.note ? '<span class="dot nt"></span>' : '')+'</span>'+lbH+'</button>';
+    const dus = pjMarks(d);
+    const ribs = ex.map((e, k) => '<span class="rib'+(e.fill ? ' inv' : '')+(exDark(e.c) ? ' dk' : '')+'" style="--rc:'+esc(e.c)+';--k:'+k+'">'+esc(e.t)+'</span>').join('') + (dus.length ? '<span class="pjs">'+dus.slice(0,3).map(m => '<span class="pjc" style="--pc:'+esc(pjColor(m.t))+'">'+(m.k === 'start' ? 'Inizio ' : 'Fine ')+esc(m.t.short || m.t.text)+'</span>').join('')+'</span>' : '');
+    h += '<button class="day'+(out?' out':'')+(isT?' today':'')+((S.c.days[d] || {}).fill ? ' fill' : '')+exCls+(lbs.length ? ' haslb'+(lbs.length > 1 ? ' two' : '') : '')+(dus.length ? ' haspj' : '')+'"'+exSt+((ex.length || dus.length) ? ' title="'+esc(ex.map(e => e.full || e.t).concat(dus.map(m => (m.k === 'start' ? 'Inizio: ' : 'Scadenza: ')+m.t.text)).join(' · '))+'"' : '')+' data-a="openDay" data-d="'+d+'">'+ribs+'<span class="rw">'+(showRing ? ring(st.frac, col, 40) : '')+'<span class="n">'+parseD(d).getDate()+'</span></span><span class="dots">'+(st.extras ? '<span class="dot"></span>' : '')+(st.note ? '<span class="dot nt"></span>' : '')+'</span>'+lbH+'</button>';
   }
   h += '</div><div class="legend"><span><i style="background:var(--violet)"></i>Routine fatta</span><span><i style="background:var(--coral)"></i>Impegni extra</span><span><i style="background:#8B5CF6"></i>Note</span></div></div>';
   return h;
@@ -825,7 +854,7 @@ function renderWeek(){
   const lbl = diff === 0 ? 'Questa settimana' : diff === 1 ? 'Settimana prossima' : diff === -1 ? 'Settimana scorsa' : diff > 0 ? 'Tra '+diff+' settimane' : (-diff)+' settimane fa';
   let h = '<div class="card"><div class="wnav"><button class="ibtn" data-a="weekPrev" aria-label="Settimana precedente">'+I.left+'</button><div class="wnav-t"><b>'+fmt(ws,{day:'numeric',month:'short'})+' – '+fmt(end,{day:'numeric',month:'short'})+'</b><span>'+lbl+'</span></div><button class="ibtn" data-a="weekNext" aria-label="Settimana successiva">'+I.right+'</button></div>' + (isCur ? '' : '<div style="text-align:center;margin:-2px 0 8px"><button class="mini" data-a="weekToday">↩ Torna a questa settimana</button></div>') + progress(dn,total)+'</div>';
   h += '<div class="sec-t">Impegni fissi della settimana</div><div class="card">';
-  fixedV.forEach((it,i) => { h += chkRow(done.has('fix|'+it.text), 'data-a="weekChk" data-k="fix" data-i="'+i+'"', it.text, (it.alt ? '<span class="alt">ogni 2 sett.</span>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button>'); });
+  fixedV.forEach((it,i) => { h += chkRow(done.has('fix|'+it.text), 'data-a="weekChk" data-k="fix" data-i="'+i+'"', it.text, (it.alt ? '<span class="alt">ogni 2 sett.</span>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button>', '', '', weekCountBar(weekCount(it, ws))); });
   if (w.fixed.length && !fixedV.length) h += '<div class="help">Questa settimana nessun impegno fisso.</div>';
   if (!w.fixed.length) h += '<div class="help">Nessun impegno fisso. Aggiungilo qui sotto.</div>';
   h += '<form class="add" data-f="fixedAdd"><input name="t" placeholder="Aggiungi impegno fisso…" autocomplete="off" data-focus="fixedAdd"><button aria-label="Aggiungi impegno fisso">'+I.plus+'</button></form></div>';
@@ -855,6 +884,9 @@ function dlLabel(t, always){
   return p.length ? '<div class="dl">'+p.join('')+'</div>' : '';
 }
 function duesOn(d){ return Object.values(S.c.tasks || {}).filter(t => t.scope === 'list' && !t.done && t.due === d); }
+const PJ_COLS = ['#DB2777','#7C3AED','#0891B2','#B45309','#4F46E5','#65A30D','#C026D3'];
+function pjColor(t){ if (t.c) return t.c; let h = 0; String(t.text).split('').forEach(ch => { h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return PJ_COLS[h % PJ_COLS.length]; }
+function pjMarks(d){ const out = []; Object.values(S.c.tasks || {}).forEach(t => { if (t.scope !== 'list' || t.done) return; if (t.start === d) out.push({t, k:'start'}); if (t.due === d) out.push({t, k:'end'}); }); return out; }
 function catBlocks(list, scope){
   const rows = list.map(c => { const ts = tasksOf(scope, c.id); return {c, ts, open: ts.filter(t => !t.done).length}; });
   const pin = r => (r.c.id === 'studio') ? 1 : 0;
@@ -1350,7 +1382,7 @@ function sheetDay(date){
   else b += '<button class="daynote" data-a="dayNoteOpen">📝 Note'+(note.trim() ? '<span class="pv">'+esc(note.trim().split('\n')[0])+'</span><span class="pd"></span>' : '<span class="pv">Tocca per scrivere</span>')+'</button>';
   labelsOn(date).forEach(l => { b += '<div class="daylb" style="--lc:'+esc(l.c)+'"><i></i>📚 '+esc(l.t)+'</div>'; });
   examsOn(date).forEach(e => { b += '<div class="dayex" style="--ec:'+esc(e.c)+'"><i></i>📝 '+esc(e.full || e.t)+'</div>'; });
-  duesOn(date).forEach(t => { b += '<div class="dayex pj" style="--ec:#8B5CF6"><i></i>⏳ Scadenza: '+esc(t.text)+'</div>'; });
+  pjMarks(date).forEach(m => { b += '<div class="dayex pj" style="--ec:'+esc(pjColor(m.t))+'"><i></i>'+(m.k === 'start' ? '▶️ Inizio: ' : '⏳ Scadenza: ')+esc(m.t.text)+'</div>'; });
   b += '<button class="dayfill'+(doc.fill ? ' on' : '')+'" data-a="dayFill"><span class="sq">'+(doc.fill ? I.check : '')+'</span>Riempi giorno<span class="pv">'+(doc.fill ? 'Colorato nel calendario' : 'Colora questo giorno nel calendario')+'</span></button>';
   b += '<button class="dayfill bd'+(doc.border ? ' on' : '')+'" data-a="dayBorder"><span class="sq">'+(doc.border ? I.check : '')+'</span>Colora bordo<span class="pv">'+(doc.border ? 'Bordo colorato nel calendario' : 'Colora solo il contorno del giorno')+'</span></button>';
   b += '<div class="card dropzone" data-zone="routine"><h3>Routine del giorno</h3>'+progress(st.done, st.total);
@@ -1498,7 +1530,7 @@ function sheetTask(id){
   if (t.scope === 'list'){
     b += '<div style="display:flex;gap:10px"><div style="flex:1"><label class="lb">Inizio</label><input type="date" class="field" style="width:100%" id="taskStart" value="'+esc(t.start || '')+'"></div><div style="flex:1"><label class="lb">Scadenza</label><input type="date" class="field" style="width:100%" id="taskDue" value="'+esc(t.due || '')+'"></div></div>';
     b += '<label class="lb">Nome corto nel calendario</label><input class="field" style="width:100%" id="taskShort" value="'+esc(t.short || '')+'" placeholder="es. Alchimista">';
-    b += '<div class="help">Lascia vuoto quello che non sai. Il giorno della scadenza compare nel calendario un’etichetta bianca con il bordo viola.</div>';
+    b += '<div class="help">Lascia vuoto quello che non sai. Nel calendario, il giorno di inizio e quello di scadenza hanno una colonnina a destra con il nome corto.</div>';
   }
   b += '<div class="btns"><button class="pill danger" data-a="taskDel" data-id="'+id+'">Elimina</button><button class="pill" data-a="taskSave" data-id="'+id+'">Salva</button></div>';
   return sheetFrame('Impegno', '', b);

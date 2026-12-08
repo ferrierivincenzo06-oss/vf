@@ -408,6 +408,9 @@ select.field{width:100%;appearance:none}
 .meal{padding:14px 14px 6px}.meal h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.meal .mt{font-size:12px;font-weight:700;color:#0A86A6;background:#E0F4FA;border-radius:999px;padding:3px 9px}.meal .mh{font-size:12px;color:var(--muted);margin:-4px 0 4px}
 .alt{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #EEF3F5;font-size:14px;line-height:1.45}.alt .an{flex:none;font-size:11px;font-weight:800;letter-spacing:.2px;color:#5B3CC4;background:#EEEAFE;border-radius:8px;padding:3px 7px;margin-top:1px;white-space:nowrap}
 .meal .bigb{margin:6px 0 8px}.meal.free{background:#F3F8FA}
+.subseg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-4px 0 14px;padding:0 4px}.subseg .sc{display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:12px;background:var(--card);box-shadow:0 2px 10px rgba(14,80,110,.06);position:relative}
+.subseg .sc::before{content:'';position:absolute;top:-6px;left:50%;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--card)}
+.subseg button{padding:8px 8px;border-radius:9px;font-weight:700;font-size:12.5px;color:var(--muted);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.subseg button.on{background:#EEEAFE;color:#5B3CC4}
 .goals{display:flex;gap:8px;margin-bottom:12px}.goal{flex:1;min-width:0;border-radius:14px;padding:10px 12px;background:#E3F7EF;color:#0B6B4B}.goal.g1{background:#EEEAFE;color:#5B3CC4}
 .goal .gn{font-size:30px;font-weight:800;line-height:1}.goal .gt{font-size:14px;font-weight:700;margin-top:2px}.goal .gw{font-size:12px;font-weight:600;opacity:.8;margin-top:6px}.goal .gb{height:6px;border-radius:3px;background:rgba(255,255,255,.7);margin-top:4px;overflow:hidden}.goal .gb i{display:block;height:100%;background:currentColor;border-radius:3px}
 .lgd{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:12px;font-weight:600;color:var(--muted)}
@@ -1043,7 +1046,7 @@ function renderAllenamento(p0){
   let h = ''; let p = p0;
   if (p0.plans && p0.plans.length){
     const cp = curPlan(p0);
-    h += '<div class="seg plans">' + p0.plans.map(x => '<button class="'+(x === cp ? 'on' : '')+'" data-a="fisPlan" data-t="'+esc(x.id)+'">'+esc(x.label)+'</button>').join('') + '</div>';
+    h += '<div class="subseg"><div class="sc">' + p0.plans.map(x => '<button class="'+(x === cp ? 'on' : '')+'" data-a="fisPlan" data-t="'+esc(x.id)+'">'+esc(x.label)+'</button>').join('') + '</div><div></div></div>';
     p = Object.assign({rec: p0.rec, goals: (p0.goals || {})[cp.id]}, cp);
   }
   if (p.summary) h += '<div class="card"><h3>🎯 La settimana</h3><div class="rt">'+esc(p.summary)+'</div></div>';
@@ -1060,7 +1063,7 @@ function renderAlimentazione(p){
   const par = weekParity(weekStart()); let h = '';
   if (p.plans && p.plans.length){
     const t = today(); const cp = p.plans.find(x => x.id === S.aliPlan) || p.plans.find(x => (!x.from || t >= x.from) && (!x.to || t <= x.to)) || p.plans[0];
-    h += '<div class="seg plans">' + p.plans.map(x => '<button class="'+(x === cp ? 'on' : '')+'" data-a="aliPlan" data-t="'+esc(x.id)+'">'+esc(x.label)+'</button>').join('') + '</div>';
+    h += '<div class="subseg"><div></div><div class="sc">' + p.plans.map(x => '<button class="'+(x === cp ? 'on' : '')+'" data-a="aliPlan" data-t="'+esc(x.id)+'">'+esc(x.label)+'</button>').join('') + '</div></div>';
     if (cp.intro) h += '<div class="help" style="margin:0 4px 12px">'+esc(cp.intro)+'</div>';
     (cp.meals || []).forEach(m => {
       h += '<div class="card meal'+(m.free ? ' free' : '')+'"><h3>'+esc(m.emoji || '')+' '+esc(m.title)+(m.tag ? '<span class="mt">'+esc(m.tag)+'</span>' : '')+'</h3>' + (m.hint ? '<div class="mh">'+esc(m.hint)+'</div>' : '') +

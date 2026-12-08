@@ -29,7 +29,8 @@
   config/main.labels [{from:'YYYY-MM-DD', to:'YYYY-MM-DD', t:testo (es. materia), c:colore}] (etichette in basso nel giorno del calendario: cosa si studia quel giorno)
   config/main.exams  [{d:'YYYY-MM-DD', t:etichetta corta, full:testo intero, s:materia, c:colore, fill:true|false}] (etichetta obliqua in alto a destra nel calendario; fill = giorno colorato, false = solo bordo colorato)
   weeks/<lunedì YYYY-MM-DD> { done:[chiave "giorno|testo" o "fix|testo"] }
-  tasks/<id>  { text, cat, scope:'week'|'list', done, doneAt, createdAt, week?, fromId? (copia in settimana di un impegno 'list') }
+  tasks/<id>  { text, cat, scope:'week'|'list', done, doneAt, createdAt, week?, fromId? (copia in settimana di un impegno 'list'),
+                start?:'YYYY-MM-DD' (inizio; se già passato = "In corso"), due?:'YYYY-MM-DD' (scadenza: etichetta azzurra accanto all'impegno + etichetta obliqua bianca bordo viola nel calendario), short? (nome corto nel calendario) }
   pages/mete  { period, items:[{id,text,done,group?}] (group = titolo sezione, es. Professionale/Privata), character:[testo], characterTitle? }
   pages/soldi { monthly:[{id,text}], checks:{ "YYYY-MM":[id] }, body, hours:[{id,date:'YYYY-MM-DD',h:numero,note?}], rate,
                 banner, dispo:[{id,emoji,title,cifra?|parts?:[{label,val}],uso,dove,fonte,upd}] }
@@ -111,6 +112,9 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .day .rib.dk{color:#13262E}
 .day .rib.inv{background:#fff;color:var(--rc)}
 .day .rib.inv.dk{color:#8A6A00}
+.day .rib.pj{background:#fff;color:#7C3AED;border-top:1px solid #8B5CF6;border-bottom:1px solid #8B5CF6;line-height:8px}
+@media (min-width:700px){.day .rib.pj{line-height:11px}}
+.dayex.pj{border-style:dashed}
 @media (min-width:700px){.day .rib{font-size:9.5px;line-height:13px;width:112px;top:calc(17px + var(--k)*14px);right:calc(-24px + var(--k)*14px)}}
 .dayex{display:flex;align-items:center;gap:10px;border-radius:14px;padding:10px 12px;margin-bottom:8px;font-weight:700;font-size:14px;background:#fff;border:2px solid var(--ec);color:var(--ink)}
 .dayex i{width:12px;height:12px;border-radius:50%;background:var(--ec);flex:none}
@@ -186,6 +190,12 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .chk.done .box svg{opacity:1}
 .chk .t{flex:1;line-height:1.35;padding-top:1px;word-break:break-word}
 .chk.done .t{text-decoration:line-through;color:#A6B8C0}
+.chk .dl{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:5px;text-decoration:none}
+.chk .dl span{font-size:11px;font-weight:700;border-radius:8px;padding:2px 7px;background:#E0F2FE;color:#0369A1;white-space:nowrap}
+.chk .dl span.go{background:#DCFCE7;color:#15803D}
+.chk .dl span.nd{background:#F1F5F7;color:#8BA0A8;font-weight:600}
+.chk .dl span.late{background:#FEE2E2;color:#B91C1C}
+.chk.done .dl{display:none}
 .chk .act{flex:none;font-size:11.5px;font-weight:700;color:var(--violet);background:var(--soft);border-radius:10px;padding:5px 8px}
 .chk .act.wk{white-space:nowrap}
 .chk .act.wk.on{background:#E3F7EF;color:#0E9F6E}
@@ -701,8 +711,8 @@ function setHTML(el, html, force){
   if (!force && isTyping(el)) return false;
   const sc = el.scrollTop; el.innerHTML = html; el.scrollTop = sc; return true;
 }
-function chkRow(done, attrs, text, extra, rowAttrs, cls){
-  return '<div class="chk'+(done?' done':'')+(cls?' '+cls:'')+'" '+(rowAttrs||'')+'><button class="box" '+attrs+' aria-label="Spunta">'+I.check+'</button><div class="t" '+attrs+'>'+esc(text)+'</div>'+(extra||'')+'</div>';
+function chkRow(done, attrs, text, extra, rowAttrs, cls, sub){
+  return '<div class="chk'+(done?' done':'')+(cls?' '+cls:'')+'" '+(rowAttrs||'')+'><button class="box" '+attrs+' aria-label="Spunta">'+I.check+'</button><div class="t" '+attrs+'>'+esc(text)+(sub||'')+'</div>'+(extra||'')+'</div>';
 }
 function progress(done, total){
   const p = total ? Math.round(done/total*100) : 0;
@@ -786,8 +796,9 @@ function renderCalendar(){
     const exCls = (exF ? ' exf'+(exDark(exF.c) ? ' exdk' : '') : '');
     const lbs = labelsOn(d);
     const lbH = lbs.length ? '<span class="lbs">'+lbs.slice(0,2).map(l => '<span class="lb'+(exDark(l.c) ? ' dk' : '')+'" style="--lc:'+esc(l.c)+'">'+esc(l.t)+'</span>').join('')+'</span>' : '';
-    const ribs = ex.map((e, k) => '<span class="rib'+(e.fill ? ' inv' : '')+(exDark(e.c) ? ' dk' : '')+'" style="--rc:'+esc(e.c)+';--k:'+k+'">'+esc(e.t)+'</span>').join('');
-    h += '<button class="day'+(out?' out':'')+(isT?' today':'')+((S.c.days[d] || {}).fill ? ' fill' : '')+exCls+(lbs.length ? ' haslb'+(lbs.length > 1 ? ' two' : '') : '')+'"'+exSt+(ex.length ? ' title="'+esc(ex.map(e => e.full || e.t).join(' · '))+'"' : '')+' data-a="openDay" data-d="'+d+'">'+ribs+'<span class="rw">'+(showRing ? ring(st.frac, col, 40) : '')+'<span class="n">'+parseD(d).getDate()+'</span></span><span class="dots">'+(st.extras ? '<span class="dot"></span>' : '')+(st.note ? '<span class="dot nt"></span>' : '')+'</span>'+lbH+'</button>';
+    const dus = duesOn(d);
+    const ribs = ex.map((e, k) => '<span class="rib'+(e.fill ? ' inv' : '')+(exDark(e.c) ? ' dk' : '')+'" style="--rc:'+esc(e.c)+';--k:'+k+'">'+esc(e.t)+'</span>').join('') + (dus.length ? '<span class="rib pj" style="--k:'+ex.length+'">'+esc(dus.length > 1 ? dus.length+' scadenze' : (dus[0].short || dus[0].text))+'</span>' : '');
+    h += '<button class="day'+(out?' out':'')+(isT?' today':'')+((S.c.days[d] || {}).fill ? ' fill' : '')+exCls+(lbs.length ? ' haslb'+(lbs.length > 1 ? ' two' : '') : '')+'"'+exSt+((ex.length || dus.length) ? ' title="'+esc(ex.map(e => e.full || e.t).concat(dus.map(t => 'Scadenza: '+t.text)).join(' · '))+'"' : '')+' data-a="openDay" data-d="'+d+'">'+ribs+'<span class="rw">'+(showRing ? ring(st.frac, col, 40) : '')+'<span class="n">'+parseD(d).getDate()+'</span></span><span class="dots">'+(st.extras ? '<span class="dot"></span>' : '')+(st.note ? '<span class="dot nt"></span>' : '')+'</span>'+lbH+'</button>';
   }
   h += '</div><div class="legend"><span><i style="background:var(--violet)"></i>Routine fatta</span><span><i style="background:var(--coral)"></i>Impegni extra</span><span><i style="background:#8B5CF6"></i>Note</span></div></div>';
   return h;
@@ -833,6 +844,17 @@ function renderCatList(kind){
   h += '<form class="add" data-f="catAdd" data-kind="'+kind+'" style="margin-top:12px"><input name="t" placeholder="Nuova categoria…" autocomplete="off" data-focus="catAdd-'+kind+'"><button aria-label="Aggiungi categoria">'+I.plus+'</button></form>';
   return h;
 }
+/* inizio e scadenza degli impegni (tasks: start?, due? 'YYYY-MM-DD', short? = etichetta nel calendario) */
+function dlLabel(t, always){
+  if (!t) return '';
+  const td = today(); const f = d => fmt(d, {day:'numeric', month:'short'}) + (d.slice(0,4) !== td.slice(0,4) ? ' '+d.slice(0,4) : '');
+  let p = [];
+  if (t.start) p.push(t.start <= td ? '<span class="go">In corso</span>' : '<span>Inizio '+esc(f(t.start))+'</span>');
+  if (t.due) p.push(t.due < td ? '<span class="late">Scaduta il '+esc(f(t.due))+'</span>' : '<span>Scadenza '+esc(f(t.due))+'</span>');
+  else if (always) p.push('<span class="nd">Scadenza da definire</span>');
+  return p.length ? '<div class="dl">'+p.join('')+'</div>' : '';
+}
+function duesOn(d){ return Object.values(S.c.tasks || {}).filter(t => t.scope === 'list' && !t.done && t.due === d); }
 function catBlocks(list, scope){
   const rows = list.map(c => { const ts = tasksOf(scope, c.id); return {c, ts, open: ts.filter(t => !t.done).length}; });
   const pin = r => (r.c.id === 'studio') ? 1 : 0;
@@ -848,7 +870,8 @@ function catBlocks(list, scope){
       ts.forEach(t => {
         let wk = '';
         if (scope === 'list' && !t.done){ const inW = weekCopyOf(t.id); wk = '<button class="act wk'+(inW?' on':'')+'" data-a="taskToWeek" data-id="'+t.id+'">'+(inW ? '↩ Settimana' : '+ Settimana')+'</button>'; }
-        h += chkRow(t.done, 'data-a="taskChk" data-id="'+t.id+'"', t.text, wk + '<button class="x" data-a="taskEdit" data-id="'+t.id+'" aria-label="Modifica">'+I.dots+'</button>');
+        const sub = scope === 'list' ? dlLabel(t, true) : dlLabel(t.fromId ? S.c.tasks[t.fromId] : t, false);
+        h += chkRow(t.done, 'data-a="taskChk" data-id="'+t.id+'"', t.text, wk + '<button class="x" data-a="taskEdit" data-id="'+t.id+'" aria-label="Modifica">'+I.dots+'</button>', '', '', sub);
       });
       h += '<form class="add" data-f="taskAdd" data-cat="'+c.id+'" data-scope="'+scope+'"><input name="t" placeholder="Aggiungi impegno…" autocomplete="off" data-focus="add-'+esc(key)+'"><button aria-label="Aggiungi">'+I.plus+'</button></form>';
       if (scope === 'list') h += '<div style="text-align:right;margin-top:8px"><button class="mini" data-a="catEdit" data-id="'+c.id+'">Rinomina o elimina categoria</button></div>';
@@ -1327,6 +1350,7 @@ function sheetDay(date){
   else b += '<button class="daynote" data-a="dayNoteOpen">📝 Note'+(note.trim() ? '<span class="pv">'+esc(note.trim().split('\n')[0])+'</span><span class="pd"></span>' : '<span class="pv">Tocca per scrivere</span>')+'</button>';
   labelsOn(date).forEach(l => { b += '<div class="daylb" style="--lc:'+esc(l.c)+'"><i></i>📚 '+esc(l.t)+'</div>'; });
   examsOn(date).forEach(e => { b += '<div class="dayex" style="--ec:'+esc(e.c)+'"><i></i>📝 '+esc(e.full || e.t)+'</div>'; });
+  duesOn(date).forEach(t => { b += '<div class="dayex pj" style="--ec:#8B5CF6"><i></i>⏳ Scadenza: '+esc(t.text)+'</div>'; });
   b += '<button class="dayfill'+(doc.fill ? ' on' : '')+'" data-a="dayFill"><span class="sq">'+(doc.fill ? I.check : '')+'</span>Riempi giorno<span class="pv">'+(doc.fill ? 'Colorato nel calendario' : 'Colora questo giorno nel calendario')+'</span></button>';
   b += '<button class="dayfill bd'+(doc.border ? ' on' : '')+'" data-a="dayBorder"><span class="sq">'+(doc.border ? I.check : '')+'</span>Colora bordo<span class="pv">'+(doc.border ? 'Bordo colorato nel calendario' : 'Colora solo il contorno del giorno')+'</span></button>';
   b += '<div class="card dropzone" data-zone="routine"><h3>Routine del giorno</h3>'+progress(st.done, st.total);
@@ -1471,6 +1495,11 @@ function sheetTask(id){
   const t = S.c.tasks[id]; if (!t) return '';
   let b = '<label class="lb">Impegno</label><input class="field" style="width:100%" id="taskText" value="'+esc(t.text)+'" data-focus="taskText">';
   b += '<label class="lb">Categoria</label><select class="field" id="taskCat">'+catOptions(t.cat, t.scope)+'</select>';
+  if (t.scope === 'list'){
+    b += '<div style="display:flex;gap:10px"><div style="flex:1"><label class="lb">Inizio</label><input type="date" class="field" style="width:100%" id="taskStart" value="'+esc(t.start || '')+'"></div><div style="flex:1"><label class="lb">Scadenza</label><input type="date" class="field" style="width:100%" id="taskDue" value="'+esc(t.due || '')+'"></div></div>';
+    b += '<label class="lb">Nome corto nel calendario</label><input class="field" style="width:100%" id="taskShort" value="'+esc(t.short || '')+'" placeholder="es. Alchimista">';
+    b += '<div class="help">Lascia vuoto quello che non sai. Il giorno della scadenza compare nel calendario un’etichetta bianca con il bordo viola.</div>';
+  }
   b += '<div class="btns"><button class="pill danger" data-a="taskDel" data-id="'+id+'">Elimina</button><button class="pill" data-a="taskSave" data-id="'+id+'">Salva</button></div>';
   return sheetFrame('Impegno', '', b);
 }
@@ -1639,7 +1668,7 @@ const A = {
     toast('Aggiunto alla settimana'+(c ? ' in “'+c.name+'”' : '')+' ✓'); render(true);
   },
   taskEdit(el){ openSheet({type:'task', id:el.dataset.id}); },
-  taskSave(el){ const id = el.dataset.id; const t = S.c.tasks[id]; const text = $('taskText').value.trim(); if (!t || !text) return; put('tasks/'+id, Object.assign({}, t, {text, cat:$('taskCat').value})); closeSheet(); render(true); },
+  taskSave(el){ const id = el.dataset.id; const t = S.c.tasks[id]; const text = $('taskText').value.trim(); if (!t || !text) return; const nt = Object.assign({}, t, {text, cat:$('taskCat').value}); if ($('taskDue')){ ['start','due','short'].forEach(k => { const v = $('task'+k[0].toUpperCase()+k.slice(1)).value.trim(); if (v) nt[k] = v; else delete nt[k]; }); } put('tasks/'+id, nt); closeSheet(); render(true); },
   taskDel(el){ del('tasks/'+el.dataset.id); closeSheet(); render(true); },
   catEdit(el){ openSheet({type:'cat', id:el.dataset.id}); },
   catSave(el){ const name = $('catName').value.trim(); if (!name) return; putCfg({cats: cats().map(c => c.id === el.dataset.id ? Object.assign({}, c, {name}) : c)}); closeSheet(); render(true); },

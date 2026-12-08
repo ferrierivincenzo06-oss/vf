@@ -30,7 +30,7 @@
   config/main.exams  [{d:'YYYY-MM-DD', t:etichetta corta, full:testo intero, s:materia, c:colore, fill:true|false}] (etichetta obliqua in alto a destra nel calendario; fill = giorno colorato, false = solo bordo colorato)
   weeks/<lunedì YYYY-MM-DD> { done:[chiave "giorno|testo" o "fix|testo"] }
   tasks/<id>  { text, cat, scope:'week'|'list', done, doneAt, createdAt, week?, fromId? (copia in settimana di un impegno 'list'),
-                start?:'YYYY-MM-DD' | 'corso' (inizio; se già passato = "In corso"; 'corso' = già iniziato, senza segno di inizio nel calendario), due?:'YYYY-MM-DD' (scadenza: etichetta azzurra accanto all'impegno; nel calendario colonnina a destra nel giorno di inizio e di fine), short? (nome corto nel calendario), c? (colore) }
+                start?:'YYYY-MM-DD' | 'corso' (inizio; se già passato = "In corso"; 'corso' = già iniziato, senza segno di inizio nel calendario), due?:'YYYY-MM-DD' (scadenza: etichetta azzurra accanto all'impegno; nel calendario X sottile verde nel giorno di inizio e rossa in quello di fine), startNote?/endNote? (testo scritto dentro il giorno; uguale su più impegni = scritto una volta), short?, c? }
   pages/mete  { period, items:[{id,text,done,group?}] (group = titolo sezione, es. Professionale/Privata), character:[testo], characterTitle? }
   pages/soldi { monthly:[{id,text}], checks:{ "YYYY-MM":[id] }, body, hours:[{id,date:'YYYY-MM-DD',h:numero,note?}], rate,
                 banner, dispo:[{id,emoji,title,cifra?|parts?:[{label,val}],uso,dove,fonte,upd}] }
@@ -94,17 +94,10 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .day:hover{background:var(--soft)}
 .day.out>*{opacity:.28}
 .day .rw{position:relative;width:40px;height:40px;display:grid;place-items:center}
-.day{padding-right:10px}
-@media (min-width:700px){.day{padding-right:30px}}
-/* inizio/fine impegni (progetti): colonnina a destra, bianca con bordo del colore dell'impegno */
-.day.haspj{padding-right:15px}
-.day.haspj .rw{width:34px;height:34px}
-.day.haspj .rw svg{width:100%;height:100%}
-.day .pjs{position:absolute;top:2px;bottom:2px;right:2px;width:12px;display:flex;flex-direction:column;gap:2px;z-index:1;pointer-events:none}
-.day .pjc{flex:1;min-height:0;background:#fff;border:1.5px solid var(--pc);color:var(--pc);border-radius:4px;writing-mode:vertical-rl;font-size:6.5px;font-weight:800;line-height:9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0}
-.day.haslb .pjs{bottom:14px}
-.day.haslb.two .pjs{bottom:25px}
-@media (min-width:700px){.day.haspj{padding-right:110px}.day.haspj .rw{width:40px;height:40px}.day .pjs{width:104px;right:5px;top:6px;bottom:auto;gap:4px}.day .pjc{flex:none;writing-mode:horizontal-tb;font-size:10px;line-height:15px;padding:1px 5px;text-align:left;border-radius:6px}}
+.day .xm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.day .xm line{stroke-width:1.3px;vector-effect:non-scaling-stroke}
+.day>.rw,.day>.dots{z-index:1}
+.day .dots{position:relative}
 .day .rw svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .day .n{font-weight:700;font-size:15px;position:relative}
 .day.today .rw{background:var(--grad);border-radius:50%;color:#fff}
@@ -826,8 +819,8 @@ function renderCalendar(){
     const lbs = labelsOn(d);
     const lbH = lbs.length ? '<span class="lbs">'+lbs.slice(0,2).map(l => '<span class="lb'+(exDark(l.c) ? ' dk' : '')+'" style="--lc:'+esc(l.c)+'">'+esc(l.t)+'</span>').join('')+'</span>' : '';
     const dus = pjMarks(d);
-    const ribs = ex.map((e, k) => '<span class="rib'+(e.fill ? ' inv' : '')+(exDark(e.c) ? ' dk' : '')+'" style="--rc:'+esc(e.c)+';--k:'+k+'">'+esc(e.t)+'</span>').join('') + (dus.length ? '<span class="pjs">'+dus.slice(0,3).map(m => '<span class="pjc" style="--pc:'+esc(pjColor(m.t))+'">'+(m.k === 'start' ? 'Inizio ' : 'Fine ')+esc(m.t.short || m.t.text)+'</span>').join('')+'</span>' : '');
-    h += '<button class="day'+(out?' out':'')+(isT?' today':'')+((S.c.days[d] || {}).fill ? ' fill' : '')+exCls+(lbs.length ? ' haslb'+(lbs.length > 1 ? ' two' : '') : '')+(dus.length ? ' haspj' : '')+'"'+exSt+((ex.length || dus.length) ? ' title="'+esc(ex.map(e => e.full || e.t).concat(dus.map(m => (m.k === 'start' ? 'Inizio: ' : 'Scadenza: ')+m.t.text)).join(' · '))+'"' : '')+' data-a="openDay" data-d="'+d+'">'+ribs+'<span class="rw">'+(showRing ? ring(st.frac, col, 40) : '')+'<span class="n">'+parseD(d).getDate()+'</span></span><span class="dots">'+(st.extras ? '<span class="dot"></span>' : '')+(st.note ? '<span class="dot nt"></span>' : '')+'</span>'+lbH+'</button>';
+    const ribs = ex.map((e, k) => '<span class="rib'+(e.fill ? ' inv' : '')+(exDark(e.c) ? ' dk' : '')+'" style="--rc:'+esc(e.c)+';--k:'+k+'">'+esc(e.t)+'</span>').join('') + (dus.length ? '<svg class="xm" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+['start','end'].filter(k => dus.some(m => m.k === k)).map(k => '<line x1="0" y1="0" x2="100" y2="100" stroke="'+(k === 'start' ? '#16A34A' : '#DC2626')+'"/><line x1="100" y1="0" x2="0" y2="100" stroke="'+(k === 'start' ? '#16A34A' : '#DC2626')+'"/>').join('')+'</svg>' : '');
+    h += '<button class="day'+(out?' out':'')+(isT?' today':'')+((S.c.days[d] || {}).fill ? ' fill' : '')+exCls+(lbs.length ? ' haslb'+(lbs.length > 1 ? ' two' : '') : '')+'"'+exSt+((ex.length || dus.length) ? ' title="'+esc(ex.map(e => e.full || e.t).concat(pjNotes(dus)).join(' · '))+'"' : '')+' data-a="openDay" data-d="'+d+'">'+ribs+'<span class="rw">'+(showRing ? ring(st.frac, col, 40) : '')+'<span class="n">'+parseD(d).getDate()+'</span></span><span class="dots">'+(st.extras ? '<span class="dot"></span>' : '')+(st.note ? '<span class="dot nt"></span>' : '')+'</span>'+lbH+'</button>';
   }
   h += '</div><div class="legend"><span><i style="background:var(--violet)"></i>Routine fatta</span><span><i style="background:var(--coral)"></i>Impegni extra</span><span><i style="background:#8B5CF6"></i>Note</span></div></div>';
   return h;
@@ -886,6 +879,7 @@ function dlLabel(t, always){
 function duesOn(d){ return Object.values(S.c.tasks || {}).filter(t => t.scope === 'list' && !t.done && t.due === d); }
 const PJ_COLS = ['#DB2777','#7C3AED','#0891B2','#B45309','#4F46E5','#65A30D','#C026D3'];
 function pjColor(t){ if (t.c) return t.c; let h = 0; String(t.text).split('').forEach(ch => { h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return PJ_COLS[h % PJ_COLS.length]; }
+function pjNotes(ms){ const out = []; ms.forEach(m => { const n = m.k === 'start' ? (m.t.startNote || 'Inizio: '+m.t.text) : (m.t.endNote || 'Scadenza: '+m.t.text); if (!out.includes(n)) out.push(n); }); return out; }
 function pjMarks(d){ const out = []; Object.values(S.c.tasks || {}).forEach(t => { if (t.scope !== 'list' || t.done) return; if (t.start === d) out.push({t, k:'start'}); if (t.due === d) out.push({t, k:'end'}); }); return out; }
 function catBlocks(list, scope){
   const rows = list.map(c => { const ts = tasksOf(scope, c.id); return {c, ts, open: ts.filter(t => !t.done).length}; });
@@ -1382,7 +1376,7 @@ function sheetDay(date){
   else b += '<button class="daynote" data-a="dayNoteOpen">📝 Note'+(note.trim() ? '<span class="pv">'+esc(note.trim().split('\n')[0])+'</span><span class="pd"></span>' : '<span class="pv">Tocca per scrivere</span>')+'</button>';
   labelsOn(date).forEach(l => { b += '<div class="daylb" style="--lc:'+esc(l.c)+'"><i></i>📚 '+esc(l.t)+'</div>'; });
   examsOn(date).forEach(e => { b += '<div class="dayex" style="--ec:'+esc(e.c)+'"><i></i>📝 '+esc(e.full || e.t)+'</div>'; });
-  pjMarks(date).forEach(m => { b += '<div class="dayex pj" style="--ec:'+esc(pjColor(m.t))+'"><i></i>'+(m.k === 'start' ? '▶️ Inizio: ' : '⏳ Scadenza: ')+esc(m.t.text)+'</div>'; });
+  { const ms = pjMarks(date); pjNotes(ms.filter(m => m.k === 'start')).forEach(n => { b += '<div class="dayex pj" style="--ec:#16A34A"><i></i>▶️ '+esc(n)+'</div>'; }); pjNotes(ms.filter(m => m.k === 'end')).forEach(n => { b += '<div class="dayex pj" style="--ec:#DC2626"><i></i>⏳ '+esc(n)+'</div>'; }); }
   b += '<button class="dayfill'+(doc.fill ? ' on' : '')+'" data-a="dayFill"><span class="sq">'+(doc.fill ? I.check : '')+'</span>Riempi giorno<span class="pv">'+(doc.fill ? 'Colorato nel calendario' : 'Colora questo giorno nel calendario')+'</span></button>';
   b += '<button class="dayfill bd'+(doc.border ? ' on' : '')+'" data-a="dayBorder"><span class="sq">'+(doc.border ? I.check : '')+'</span>Colora bordo<span class="pv">'+(doc.border ? 'Bordo colorato nel calendario' : 'Colora solo il contorno del giorno')+'</span></button>';
   b += '<div class="card dropzone" data-zone="routine"><h3>Routine del giorno</h3>'+progress(st.done, st.total);
@@ -1530,7 +1524,7 @@ function sheetTask(id){
   if (t.scope === 'list'){
     b += '<div style="display:flex;gap:10px"><div style="flex:1"><label class="lb">Inizio</label><input type="date" class="field" style="width:100%" id="taskStart" value="'+esc(t.start || '')+'"></div><div style="flex:1"><label class="lb">Scadenza</label><input type="date" class="field" style="width:100%" id="taskDue" value="'+esc(t.due || '')+'"></div></div>';
     b += '<label class="lb">Nome corto nel calendario</label><input class="field" style="width:100%" id="taskShort" value="'+esc(t.short || '')+'" placeholder="es. Alchimista">';
-    b += '<div class="help">Lascia vuoto quello che non sai. Nel calendario, il giorno di inizio e quello di scadenza hanno una colonnina a destra con il nome corto.</div>';
+    b += '<div class="help">Lascia vuoto quello che non sai. Nel calendario il giorno di inizio ha una X verde sottile e quello di scadenza una X rossa; dentro il giorno c’è scritto cosa inizia o finisce.</div>';
   }
   b += '<div class="btns"><button class="pill danger" data-a="taskDel" data-id="'+id+'">Elimina</button><button class="pill" data-a="taskSave" data-id="'+id+'">Salva</button></div>';
   return sheetFrame('Impegno', '', b);

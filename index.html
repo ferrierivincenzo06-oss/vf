@@ -40,7 +40,7 @@
   notes/<id>  { folder, title, body, updatedAt }
   studio/piano   { giorni:{ 'YYYY-MM-DD':{ blocchi:[{inizio,fine,materia,tipo:'teoria'|'esercizi'|'lezione'|'gruppo'|'recupero'|'ripasso'|'pausa'|'report',cosa,come?,strumenti?}], obiettivo_minimo, nota?, schema?:'pieno', codici } },
                    giorni_off, materie, metodo_default:{teoria,esercizi,strumenti_teoria,strumenti_esercizi,schema_pieno} }  (pagina Studio)
-  studio/esame   { materie:[{nome, nota?, passi:[{t, q?:'quando', done}]}] } (pagina Studio → Esami: preparazione d'esame per materia, colore = materia)
+  studio/esame   { materie:[{nome, nota?, passi:[{t, q?:'quando', fase?:'Fase 1' (titolo sopra i passi), done}]}] } (pagina Studio → Esami: preparazione d'esame per materia, colore = materia)
   studio/metodo  { intro?, sezioni:[{titolo, emoji?, voci:[testo]}] } (pagina Studio → Metodo)
   studio_giorni/<YYYY-MM-DD> { data, blocchi:[...+done], obiettivo_minimo, ripasso_domande:[..], lezione_analisi:{numero,titolo,testo}, report:{testo,feedback?} } (scritto dal messaggio del mattino e dalla chat Studio)
 -->
@@ -139,6 +139,7 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .daylb i{width:12px;height:12px;border-radius:4px;background:var(--lc);flex:none}
 .st-q2{display:inline-block;font-size:11px;font-weight:700;color:var(--muted);background:var(--soft);border-radius:7px;padding:2px 7px;margin:0 0 3px}
 .st-mh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.st-fz{margin:12px 0 4px;padding:3px 10px;border-left:4px solid var(--fc);font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--ink);background:var(--soft);border-radius:0 8px 8px 0} /* Studio → Esami: titolo della fase sopra i passi */
 .st-mh .nt{font-size:12px;font-weight:700;color:#B45309}
 .day .dot{width:6px;height:6px;border-radius:50%;background:var(--coral)}
 .day .dot.nt{background:#8B5CF6}
@@ -1233,7 +1234,8 @@ function renderStEsame(){
     const ex = (cfg().exams || []).filter(e => e.fill && (e.s === m.nome || (m.nome || '').startsWith(e.s || '~'))).sort((a,b) => a.d.localeCompare(b.d));
     h += '<div class="card" style="border-top:5px solid '+c+'"><h3><span class="st-mh">'+stTag(m.nome || '')+(m.nota ? '<span class="nt">'+esc(m.nota)+'</span>' : '')+'</span><span class="sub">'+ps.filter(x => x.done).length+'/'+ps.length+'</span></h3>';
     if (ex.length) h += '<div class="help" style="margin:-2px 0 8px">📝 '+ex.map(e => esc(e.full || e.t)+': '+esc(fmt(e.d,{weekday:'short', day:'numeric', month:'short'}))).join(' · ')+'</div>';
-    ps.forEach((x, pi) => { const at = 'data-a="esChk" data-m="'+mi+'" data-p="'+pi+'"'; h += '<div class="chk'+(x.done ? ' done' : '')+'"><button class="box" '+at+' aria-label="Spunta">'+I.check+'</button><div class="t" '+at+'>'+(x.q ? '<span class="st-q2">'+esc(x.q)+'</span><br>' : '')+esc((pi+1)+'. '+(x.t || ''))+'</div></div>'; });
+    let fz = null;
+    ps.forEach((x, pi) => { const at = 'data-a="esChk" data-m="'+mi+'" data-p="'+pi+'"'; if (x.fase && x.fase !== fz){ fz = x.fase; h += '<div class="st-fz" style="--fc:'+c+'">'+esc(x.fase)+'</div>'; } h += '<div class="chk'+(x.done ? ' done' : '')+'"><button class="box" '+at+' aria-label="Spunta">'+I.check+'</button><div class="t" '+at+'>'+(x.q ? '<span class="st-q2">'+esc(x.q)+'</span><br>' : '')+esc((pi+1)+'. '+(x.t || ''))+'</div></div>'; });
     h += '</div>';
   });
   return h;

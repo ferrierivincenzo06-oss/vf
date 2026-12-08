@@ -40,6 +40,7 @@
   notes/<id>  { folder, title, body, updatedAt }
   studio/piano   { giorni:{ 'YYYY-MM-DD':{ blocchi:[{inizio,fine,materia,tipo:'teoria'|'esercizi'|'lezione'|'gruppo'|'recupero'|'ripasso'|'pausa'|'report',cosa,come?,strumenti?}], obiettivo_minimo, nota?, schema?:'pieno', codici } },
                    giorni_off, materie, metodo_default:{teoria,esercizi,strumenti_teoria,strumenti_esercizi,schema_pieno} }  (pagina Studio)
+  studio/piano.fase1 {materia:{fatte,tot}} (card "Avanzamento - Fase 1" in Studio > Oggi; senza tot = "Da modificare")
   studio/esame   { materie:[{nome, nota?, passi:[{t, q?:'quando', fase?:'Fase 1' (titolo sopra i passi), done}]}] } (pagina Studio → Esami: preparazione d'esame per materia, colore = materia)
   studio/metodo  { intro?, sezioni:[{titolo, emoji?, voci:[testo]}] } (pagina Studio → Metodo)
   studio_giorni/<YYYY-MM-DD> { data, blocchi:[...+done], obiettivo_minimo, ripasso_domande:[..], lezione_analisi:{numero,titolo,testo}, report:{testo,feedback?} } (scritto dal messaggio del mattino e dalla chat Studio)
@@ -1182,13 +1183,14 @@ function stAnalisiDone(){
   return Math.min(got.size, ST_AN_TOT);
 }
 function stProgressCard(){
-  const r = stDoneAll();
-  let h = '<div class="sec-t">Avanzamento</div><div class="card">';
-  ST_MAT.forEach(m => { const x = r[m]; if (!x.tot) return; const p = x.tot ? Math.round(x.done/x.tot*100) : 0;
-    h += '<div class="st-pr"><div class="st-prh">'+stTag(m)+'<span>'+x.done+' / '+x.tot+' blocchi · '+p+'%</span></div><div class="prog"><i style="width:'+p+'%;background:'+ST_COL[m]+'"></i></div></div>'; });
-  const an = stAnalisiDone(); const ap = Math.round(an/ST_AN_TOT*100);
-  h += '<div class="st-pr"><div class="st-prh">'+stTag('Analisi 1')+'<span>'+an+' / '+ST_AN_TOT+' lezioni · '+ap+'%</span></div><div class="prog"><i style="width:'+ap+'%;background:'+ST_COL['Analisi 1']+'"></i></div></div>';
-  h += '<div class="help">Un blocco conta come fatto quando lo spunti qui o quando lo segna Claude dal tuo report. Per Analisi 1 conta le lezioni con il blocco “Analisi 1” spuntato.</div></div>';
+  // Avanzamento della fase 1: lezioni fatte su lezioni totali, per materia (studio/piano.fase1 = {materia:{fatte,tot}}; senza tot = "da modificare"). Lo aggiorna Claude dal report.
+  const F = stPiano().fase1 || {};
+  let h = '<div class="sec-t">Avanzamento · Fase 1</div><div class="card">';
+  ['Topografia','Analisi 1','Meccanica razionale','Chimica'].forEach(m => { const x = F[m] || {}; const c = ST_COL[m] || '#7A8D96';
+    if (!x.tot){ h += '<div class="st-pr"><div class="st-prh">'+stTag(m)+'<span style="color:#B45309">Da modificare</span></div><div class="prog"><i style="width:0"></i></div></div>'; return; }
+    const f = Math.min(x.fatte || 0, x.tot); const p = Math.round(f/x.tot*100);
+    h += '<div class="st-pr"><div class="st-prh">'+stTag(m)+'<span>'+f+' / '+x.tot+' lezioni · '+p+'%</span></div><div class="prog"><i style="width:'+p+'%;background:'+c+'"></i></div></div>'; });
+  h += '<div class="help">Le lezioni della fase 1 che hai già fatto. Le aggiorna Claude quando gli mandi il report.</div></div>';
   return h;
 }
 

@@ -30,7 +30,7 @@
   config/main.exams  [{d:'YYYY-MM-DD', t:etichetta corta, full:testo intero, s:materia, c:colore, fill:true|false}] (etichetta obliqua in alto a destra nel calendario; fill = giorno colorato, false = solo bordo colorato)
   weeks/<lunedì YYYY-MM-DD> { done:[chiave "giorno|testo" o "fix|testo"] }
   tasks/<id>  { text, cat, scope:'week'|'list', done, doneAt, createdAt, week?, fromId? (copia in settimana di un impegno 'list'),
-                start?:'YYYY-MM-DD' (inizio; se già passato = "In corso"), due?:'YYYY-MM-DD' (scadenza: etichetta azzurra accanto all'impegno; nel calendario colonnina a destra nel giorno di inizio e di fine), short? (nome corto nel calendario), c? (colore) }
+                start?:'YYYY-MM-DD' | 'corso' (inizio; se già passato = "In corso"; 'corso' = già iniziato, senza segno di inizio nel calendario), due?:'YYYY-MM-DD' (scadenza: etichetta azzurra accanto all'impegno; nel calendario colonnina a destra nel giorno di inizio e di fine), short? (nome corto nel calendario), c? (colore) }
   pages/mete  { period, items:[{id,text,done,group?}] (group = titolo sezione, es. Professionale/Privata), character:[testo], characterTitle? }
   pages/soldi { monthly:[{id,text}], checks:{ "YYYY-MM":[id] }, body, hours:[{id,date:'YYYY-MM-DD',h:numero,note?}], rate,
                 banner, dispo:[{id,emoji,title,cifra?|parts?:[{label,val}],uso,dove,fonte,upd}] }
@@ -878,7 +878,7 @@ function dlLabel(t, always){
   if (!t) return '';
   const td = today(); const f = d => fmt(d, {day:'numeric', month:'short'}) + (d.slice(0,4) !== td.slice(0,4) ? ' '+d.slice(0,4) : '');
   let p = [];
-  if (t.start) p.push(t.start <= td ? '<span class="go">In corso</span>' : '<span>Inizio '+esc(f(t.start))+'</span>');
+  if (t.start) p.push(t.start === 'corso' || t.start <= td ? '<span class="go">In corso</span>' : '<span>Inizio '+esc(f(t.start))+'</span>');
   if (t.due) p.push(t.due < td ? '<span class="late">Scaduta il '+esc(f(t.due))+'</span>' : '<span>Scadenza '+esc(f(t.due))+'</span>');
   else if (always) p.push('<span class="nd">Scadenza da definire</span>');
   return p.length ? '<div class="dl">'+p.join('')+'</div>' : '';

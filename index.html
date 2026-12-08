@@ -27,7 +27,7 @@
                         fill?:true (giorno "riempito" di azzurro nel calendario, es. giorni fuori casa),
                         border?:true (solo contorno verde acqua nel calendario, giorni particolari; esclude fill) }
   config/main.labels [{from:'YYYY-MM-DD', to:'YYYY-MM-DD', t:testo (es. materia), c:colore}] (etichette in basso nel giorno del calendario: cosa si studia quel giorno)
-  config/main.exams  [{d:'YYYY-MM-DD', t:etichetta corta, full:testo intero, s:materia, c:colore, fill:true|false}] (etichetta obliqua in alto a destra nel calendario; fill = giorno colorato, false = solo bordo colorato)
+  config/main.exams  [{d:'YYYY-MM-DD', t:etichetta corta, full:testo intero, s:materia, c:colore, fill:true|false, tag?:true (solo etichetta, senza bordo), em?:emoji nel giorno}] (etichetta obliqua in alto a destra nel calendario; fill = giorno colorato, false = solo bordo colorato)
   weeks/<lunedì YYYY-MM-DD> { done:[chiave "giorno|testo" o "fix|testo"] }
   tasks/<id>  { text, cat, scope:'week'|'list', done, doneAt, createdAt, week?, fromId? (copia in settimana di un impegno 'list'),
                 start?:'YYYY-MM-DD' | 'corso' (inizio; se già passato = "In corso"; 'corso' = già iniziato, senza segno di inizio nel calendario), due?:'YYYY-MM-DD' (scadenza: etichetta azzurra accanto all'impegno; nel calendario X sottile verde nel giorno di inizio e rossa in quello di fine), startNote?/endNote? (testo scritto dentro il giorno; uguale su più impegni = scritto una volta), when? (testo al posto della scadenza, es. "Durante viaggio"), noCal? (true = niente X nel calendario), short?, c? }
@@ -831,8 +831,8 @@ function renderCalendar(){
     const showRing = d <= t || st.done > 0;
     const col = st.frac >= 1 ? '#10B981' : '#0EA5C9';
     const ex = examsOn(d); const exF = ex.find(e => e.fill);
-    const bds = ex.filter(e => !e.fill).map(e => e.c); if ((S.c.days[d] || {}).border) bds.push('#12B3B6');
-    const exSt = (ex.length || bds.length) ? ' style="'+(ex.length ? '--ec:'+esc((exF || ex[0]).c)+';' : '')+(bds.length ? 'box-shadow:'+bds.map((c, k) => 'inset 0 0 0 '+(2*(k+1))+'px '+c).join(',') : '')+'"' : '';
+    const bds = ex.filter(e => !e.fill && !e.tag).map(e => e.c); if ((S.c.days[d] || {}).border) bds.push('#12B3B6');
+    const exSt = (ex.length || bds.length) ? ' style="'+(ex.some(e => !e.tag) ? '--ec:'+esc((exF || ex[0]).c)+';' : '')+(bds.length ? 'box-shadow:'+bds.map((c, k) => 'inset 0 0 0 '+(2*(k+1))+'px '+c).join(',') : '')+'"' : '';
     const exCls = (exF ? ' exf'+(exDark(exF.c) ? ' exdk' : '') : '');
     const lbs = labelsOn(d);
     const lbH = lbs.length ? '<span class="lbs">'+lbs.slice(0,2).map(l => '<span class="lb'+(exDark(l.c) ? ' dk' : '')+'" style="--lc:'+esc(l.c)+'">'+esc(l.t)+'</span>').join('')+'</span>' : '';
@@ -1418,7 +1418,7 @@ function sheetDay(date){
   if (S.dayNote) b += '<div class="daynote-card"><h3>📝 Note del giorno</h3><textarea class="field" id="dayNoteText" data-focus="dayNote" placeholder="Scrivi qui le note di questo giorno…">'+esc(note)+'</textarea><div class="btns"><button class="pill ghost" data-a="dayNoteCancel">Annulla</button><button class="pill" data-a="dayNoteSave">Salva</button></div></div>';
   else b += '<button class="daynote" data-a="dayNoteOpen">📝 Note'+(note.trim() ? '<span class="pv">'+esc(note.trim().split('\n')[0])+'</span><span class="pd"></span>' : '<span class="pv">Tocca per scrivere</span>')+'</button>';
   labelsOn(date).forEach(l => { b += '<div class="daylb" style="--lc:'+esc(l.c)+'"><i></i>📚 '+esc(l.t)+'</div>'; });
-  examsOn(date).forEach(e => { b += '<div class="dayex" style="--ec:'+esc(e.c)+'"><i></i>📝 '+esc(e.full || e.t)+'</div>'; });
+  examsOn(date).forEach(e => { b += '<div class="dayex" style="--ec:'+esc(e.c)+'"><i></i>'+esc(e.em || '📝')+' '+esc(e.full || e.t)+'</div>'; });
   { const ms = pjMarks(date); pjNotes(ms.filter(m => m.k === 'start')).forEach(n => { b += '<div class="dayex pj" style="--ec:#16A34A"><i></i>▶️ '+esc(n)+'</div>'; }); pjNotes(ms.filter(m => m.k === 'end')).forEach(n => { b += '<div class="dayex pj" style="--ec:#DC2626"><i></i>⏳ '+esc(n)+'</div>'; }); }
   b += '<button class="dayfill'+(doc.fill ? ' on' : '')+'" data-a="dayFill"><span class="sq">'+(doc.fill ? I.check : '')+'</span>Riempi giorno<span class="pv">'+(doc.fill ? 'Colorato nel calendario' : 'Colora questo giorno nel calendario')+'</span></button>';
   b += '<button class="dayfill bd'+(doc.border ? ' on' : '')+'" data-a="dayBorder"><span class="sq">'+(doc.border ? I.check : '')+'</span>Colora bordo<span class="pv">'+(doc.border ? 'Bordo colorato nel calendario' : 'Colora solo il contorno del giorno')+'</span></button>';

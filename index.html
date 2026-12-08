@@ -1430,7 +1430,7 @@ function sheetDay(date){
     g.items.forEach(it => {
       const i = gi++;
       const canMove = !done.has(it) && postponable(it);
-      const goSt = /^STUDIO\b/i.test(it) ? '<button class="stgo" data-a="goStudio" aria-label="Apri la sezione Studio">'+I.book+'Apri</button>' : '';
+      const goSt = /^STUDIO\b/i.test(it) ? '<button class="stgo" data-a="goStudio" data-d="'+date+'" aria-label="Apri la sezione Studio">'+I.book+(date === today() ? 'Vedi studio oggi' : 'Vedi studio')+'</button>' : '';
       b += chkRow(done.has(it), 'data-a="dayChk" data-i="'+i+'"', it, goSt + (canMove ? '<button class="act" data-a="rtTomorrow" data-i="'+i+'">Domani →</button>' : '') + '<button class="x more'+(S.rtMenu === i ? ' on' : '')+'" data-a="rtMenu" data-i="'+i+'" aria-label="Opzioni">'+I.dots+'</button>', 'data-drop="rt" data-i="'+i+'"');
       if (S.rtMenu === i) b += '<div class="rtmenu"><button class="pill ghost" data-a="rtHide" data-i="'+i+'">Togli solo da questo giorno</button><button class="pill danger" data-a="rtDel" data-i="'+i+'">Elimina dalla routine</button></div>';
       b += extAt(it);
@@ -1659,7 +1659,7 @@ const A = {
   stToday(){ S.stDate = today(); S.stLez = false; render(true); },
   stOpen(el){ S.stDate = el.dataset.d; S.stTab = 'oggi'; S.stLez = false; render(true); const m = $('main'); if (m) m.scrollTop = 0; },
   stChk(el){ stToggle(+el.dataset.i); },
-  goStudio(){ S.sheet = null; S.side = false; S.mete = false; S.view = 'studio'; S.stTab = 'oggi'; S.stDate = today(); S.stLez = false; render(true); const m = $('main'); if (m) m.scrollTop = 0; },
+  goStudio(el){ S.sheet = null; S.side = false; S.mete = false; S.view = 'studio'; S.stTab = 'oggi'; S.stDate = (el && el.dataset && el.dataset.d) || today(); S.stLez = false; render(true); const m = $('main'); if (m) m.scrollTop = 0; },
   stLez(){ S.stLez = !S.stLez; render(true); },
   esChk(el){ const st = S.c.studio || {}; const e = JSON.parse(JSON.stringify(st.esame || {materie:[]})); const m = e.materie[+el.dataset.m]; if (!m || !m.passi[+el.dataset.p]) return; const x = m.passi[+el.dataset.p]; x.done = !x.done; put('studio/esame', e); render(true); },
   settings(){ openSheet({type:'settings'}); },

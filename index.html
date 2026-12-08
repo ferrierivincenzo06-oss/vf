@@ -30,7 +30,7 @@
   config/main.exams  [{d:'YYYY-MM-DD', t:etichetta corta, full:testo intero, s:materia, c:colore, fill:true|false}] (etichetta obliqua in alto a destra nel calendario; fill = giorno colorato, false = solo bordo colorato)
   weeks/<lunedì YYYY-MM-DD> { done:[chiave "giorno|testo" o "fix|testo"] }
   tasks/<id>  { text, cat, scope:'week'|'list', done, doneAt, createdAt, week?, fromId? (copia in settimana di un impegno 'list'),
-                start?:'YYYY-MM-DD' | 'corso' (inizio; se già passato = "In corso"; 'corso' = già iniziato, senza segno di inizio nel calendario), due?:'YYYY-MM-DD' (scadenza: etichetta azzurra accanto all'impegno; nel calendario X sottile verde nel giorno di inizio e rossa in quello di fine), startNote?/endNote? (testo scritto dentro il giorno; uguale su più impegni = scritto una volta), short?, c? }
+                start?:'YYYY-MM-DD' | 'corso' (inizio; se già passato = "In corso"; 'corso' = già iniziato, senza segno di inizio nel calendario), due?:'YYYY-MM-DD' (scadenza: etichetta azzurra accanto all'impegno; nel calendario X sottile verde nel giorno di inizio e rossa in quello di fine), startNote?/endNote? (testo scritto dentro il giorno; uguale su più impegni = scritto una volta), when? (testo al posto della scadenza, es. "Durante viaggio"), short?, c? }
   pages/mete  { period, items:[{id,text,done,group?}] (group = titolo sezione, es. Professionale/Privata), character:[testo], characterTitle? }
   pages/soldi { monthly:[{id,text}], checks:{ "YYYY-MM":[id] }, body, hours:[{id,date:'YYYY-MM-DD',h:numero,note?}], rate,
                 banner, dispo:[{id,emoji,title,cifra?|parts?:[{label,val}],uso,dove,fonte,upd}] }
@@ -873,7 +873,8 @@ function dlLabel(t, always){
   let p = [];
   if (t.start) p.push(t.start === 'corso' || t.start <= td ? '<span class="go">In corso</span>' : '<span>Inizio '+esc(f(t.start))+'</span>');
   if (t.due) p.push(t.due < td ? '<span class="late">Scaduta il '+esc(f(t.due))+'</span>' : '<span>Scadenza '+esc(f(t.due))+'</span>');
-  else if (always) p.push('<span class="nd">Scadenza da definire</span>');
+  else if (t.when) p.push('<span>'+esc(t.when)+'</span>');
+  else if (always && !t.start) p.push('<span class="nd">Scadenza da definire</span>');
   return p.length ? '<div class="dl">'+p.join('')+'</div>' : '';
 }
 function duesOn(d){ return Object.values(S.c.tasks || {}).filter(t => t.scope === 'list' && !t.done && t.due === d); }

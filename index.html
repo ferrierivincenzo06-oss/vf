@@ -1279,7 +1279,7 @@ function renderStOggi(){
   });
   h += '</div>';
   if ((day.ripasso_domande || []).length) h += '<div class="card"><h3>🔁 Domande di ripasso (8:00)</h3>'+day.ripasso_domande.map((q,k) => '<div class="st-li n"><b>'+(k+1)+'.</b> '+esc(q)+'</div>').join('')+'<div class="help">Rispondi a memoria, poi controlla.</div></div>';
-  const lz = day.lezione_analisi;
+  const lz = null; /* le lezioni e i materiali non si mostrano più in VF (deciso da Vincenzo il 9/12/2026) */
   if (lz && lz.testo){
     h += '<div class="card"><button class="bigb" data-a="stLez"><span>📐 '+esc(lz.titolo || ('Analisi 1 · Lezione '+(lz.numero || '')))+'</span>'+(S.stLez ? I.up : I.chev)+'</button>'+(S.stLez ? '<div style="margin-top:12px">'+stMd(lz.testo)+'</div>' : '')+'</div>';
   }

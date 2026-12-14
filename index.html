@@ -46,7 +46,7 @@
   studio/piano   { giorni:{ 'YYYY-MM-DD':{ blocchi:[{inizio,fine,materia,tipo:'teoria'|'esercizi'|'lezione'|'gruppo'|'recupero'|'ripasso'|'pausa'|'report',cosa,come?,strumenti?}], obiettivo_minimo, nota?, schema?:'pieno', codici } },
                    giorni_off, materie, metodo_default:{teoria,esercizi,strumenti_teoria,strumenti_esercizi,schema_pieno} }  (pagina Studio)
   studio/piano.fase1 {materia:{fatte,tot}} (card "Avanzamento - Fase 1" in Studio > Oggi; senza tot = "Da modificare")
-  studio/esame   { materie:[{nome, nota?, passi:[{t, q?:'quando', fase?:'Fase 1' (titolo sopra i passi), done}]}] } (pagina Studio → Esami: preparazione d'esame per materia, colore = materia)
+  studio/esame   { materie:[{nome, nota?, c?:'colore', sessione?:'quando la do (riquadro in alto a destra)', fisso?:true (📌), passi:[{t, q?:'quando', fase?:'Fase 1' (titolo sopra i passi), done}]}] } (pagina Studio → Esami: preparazione d'esame per materia, colore = materia)
   studio/metodo  { intro?, sezioni:[{titolo, emoji?, voci:[testo]}] } (pagina Studio → Metodo)
   studio_giorni/<YYYY-MM-DD> { data, blocchi:[...+done], obiettivo_minimo, ripasso_domande:[..], lezione_analisi:{numero,titolo,testo}, report:{testo,feedback?} } (scritto dal messaggio del mattino e dalla chat Studio)
 -->
@@ -152,6 +152,8 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .st-mh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .st-fz{margin:12px 0 4px;padding:3px 10px;border-left:4px solid var(--fc);font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--ink);background:var(--soft);border-radius:0 8px 8px 0} /* Studio → Esami: titolo della fase sopra i passi */
 .st-mh .nt{font-size:12px;font-weight:700;color:#B45309}
+.st-sesw{display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:55%;text-align:right}
+.st-ses{border:1.5px solid var(--sc);color:inherit;background:color-mix(in srgb,var(--sc) 12%,transparent);border-radius:8px;padding:3px 7px;font-size:11.5px;font-weight:700;line-height:1.3}
 .day .dot{width:6px;height:6px;border-radius:50%;background:var(--coral)}
 .day .dot.nt{background:#8B5CF6}
 .daynote{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#F5F1FF;border-radius:14px;padding:10px 12px;margin-bottom:12px;color:#5B3FD1;font-weight:700;font-size:14px}
@@ -1157,7 +1159,7 @@ function renderNotes(){
 }
 
 /* ---------- studio ---------- */
-const ST_COL = {'Analisi 1':'#EF4444','Topografia':'#2563EB','Meccanica razionale':'#16A34A','Chimica':'#EAB308','Chimica 1':'#EAB308','Fisica 2':'#F97316','Ripasso':'#38BDF8','Recupero':'#7A8D96','Margine':'#7A8D96','Report':'#14C2A8'};
+const ST_COL = {'Analisi 1':'#EF4444','Topografia':'#2563EB','Meccanica razionale':'#16A34A','Chimica':'#EAB308','Chimica 1':'#EAB308','Fisica 2':'#F97316','Scienza delle costruzioni':'#DB2777','Efficienza energetica e termofisica dell’edificio':'#65A30D','Laboratorio di disegno digitale':'#4F46E5','Analisi 2':'#8B5CF6','Scienza e tecnologia dei materiali':'#A16207','Idraulica':'#0E7490','Ripasso':'#38BDF8','Recupero':'#7A8D96','Margine':'#7A8D96','Report':'#14C2A8'};
 const ST_MAT = ['Topografia','Meccanica razionale','Chimica'];
 const stPiano = () => (S.c.studio || {}).piano || {};
 const stLeg = () => (S.c.studio || {}).legenda || {};
@@ -1236,7 +1238,7 @@ function stMd(t){
   }
   return '<div class="st-md">'+h+'</div>';
 }
-function stTag(m){ const c = ST_COL[m] || '#7A8D96'; return '<span class="st-tag" style="background:'+c+(exDark(c) ? ';color:#13262E' : '')+'">'+esc(m)+'</span>'; }
+function stTag(m, cc){ const c = cc || ST_COL[m] || '#7A8D96'; return '<span class="st-tag" style="background:'+c+(exDark(c) ? ';color:#13262E' : '')+'">'+esc(m)+'</span>'; }
 
 function renderStudio(){
   if (!S.stTab) S.stTab = 'oggi';
@@ -1349,9 +1351,9 @@ function renderStEsame(){
   let h = '<div class="card"><h3>🎯 Preparazione esami</h3><div class="help" style="margin:0">Per ogni materia i passi da fare, in ordine, con il periodo in cui farli. Spunta ogni passo quando l’hai finito.</div></div>';
   if (!mats.length) return h + '<div class="card"><div class="empty">Ancora nessuna materia.</div></div>';
   mats.forEach((m, mi) => {
-    const ps = m.passi || []; const c = ST_COL[m.nome] || '#7A8D96';
+    const ps = m.passi || []; const c = m.c || ST_COL[m.nome] || '#7A8D96';
     const ex = (cfg().exams || []).filter(e => e.fill && (e.s === m.nome || (m.nome || '').startsWith(e.s || '~'))).sort((a,b) => a.d.localeCompare(b.d));
-    h += '<div class="card" style="border-top:5px solid '+c+'"><h3><span class="st-mh">'+stTag(m.nome || '')+(m.nota ? '<span class="nt">'+esc(m.nota)+'</span>' : '')+'</span><span class="sub">'+ps.filter(x => x.done).length+'/'+ps.length+'</span></h3>';
+    h += '<div class="card" style="border-top:5px solid '+c+'"><h3 style="align-items:flex-start"><span class="st-mh">'+(m.fisso ? '<span title="Fissata in alto">📌</span>' : '')+stTag(m.nome || '', m.c)+(m.nota ? '<span class="nt">'+esc(m.nota)+'</span>' : '')+'</span><span class="sub st-sesw">'+(m.sessione ? '<span class="st-ses" style="--sc:'+c+'">🗓 '+esc(m.sessione)+'</span>' : '')+(ps.length ? '<span>'+ps.filter(x => x.done).length+'/'+ps.length+'</span>' : '')+'</span></h3>';
     if (ex.length) h += '<div class="help" style="margin:-2px 0 8px">📝 '+ex.map(e => esc(e.full || e.t)+': '+esc(fmt(e.d,{weekday:'short', day:'numeric', month:'short'}))).join(' · ')+'</div>';
     let fz = null;
     ps.forEach((x, pi) => { const at = 'data-a="esChk" data-m="'+mi+'" data-p="'+pi+'"'; if (x.fase && x.fase !== fz){ fz = x.fase; h += '<div class="st-fz" style="--fc:'+c+'">'+esc(x.fase)+'</div>'; } h += '<div class="chk'+(x.done ? ' done' : '')+'"><button class="box" '+at+' aria-label="Spunta">'+I.check+'</button><div class="t" '+at+'>'+(x.q ? '<span class="st-q2">'+esc(x.q)+'</span><br>' : '')+esc((pi+1)+'. '+(x.t || ''))+'</div></div>'; });

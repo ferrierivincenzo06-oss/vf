@@ -41,6 +41,7 @@
   pages/alimentazione { body } oppure { intro, days:[{d,tag?,free?,colazione?,spuntino?,cena?:testo|{A,B}}] (free = testo unico senza colazione/cena) (A/B = settimane alterne), altNote, pranzo,
                  prep:{sub,intro,ingredients:[[nome,qta]],steps:[testo],note}, shopping:[{id,text,qty}], blocks:[{title,rows:[[k,v]]}] }
   pages/alimentazione.plans? [{id,label,from?,to?,intro?,meals:[{emoji,title,tag?,hint?,alts:[testo],free?,prep?}]}] → sottoschede cliccabili (al posto di days)
+  pages/mete items[] e subs[] possono avere start?/due?/short?/c?/startNote?/endNote?/noCal? come i tasks (etichette data + segni nel calendario)
   pages/mete items[].subs? [{id,text,done}] (sotto-voci spuntabili, si aprono col pulsante subsLabel? es. "Vedi esami"; la meta è fatta quando lo sono tutte; spuntare la meta spunta tutte)
   pages/mete items[].details? { title, cols:[..], rows:[{c:[..],hl?}], note } → pulsante "Vedi dettagli"
   notes/<id>  { folder, title, body, updatedAt }
@@ -443,11 +444,20 @@ select.field{width:100%;appearance:none}
 .shop .q{flex:0 0 100%;padding-left:34px;font-size:12.5px;font-weight:700;color:var(--muted)}
 .mete .chk{padding:10px 0}
 .mete .chk .t{font-weight:600}
-.wkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
-.wkrow + .wkrow{border-top:1px solid #EEF5F7}
-.wkrow .wkd{display:flex;flex-direction:column;line-height:1.25}
-.wkrow .wkd span{font-size:12px;color:var(--muted);font-weight:600}
-.wkrow .pill{min-width:112px}
+.mcal .cal-h{padding:0 2px 8px}
+.mcal .cal-h h2{font-size:18px}
+.mwd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:0 8px 4px}
+.mwk{display:block;width:100%;text-align:left;border-radius:14px;border:1.5px solid #E2EEF2;background:#fff;padding:7px 8px 6px;margin:0 0 6px;font:inherit;color:inherit;cursor:pointer}
+.mwk.az{background:#E0F2FE;border-color:#BAE6FD}
+.mwk.on{border-color:var(--mint);box-shadow:inset 0 0 0 1.5px var(--mint)}
+.mwk.past{opacity:.45;cursor:default}
+.mdays{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-weight:700;font-size:14px}
+.mdays .o{color:#A6B8C0;font-weight:600}
+.mdays .t{color:#fff;background:var(--violet);border-radius:50%;width:24px;height:24px;line-height:24px;margin:0 auto}
+.mft{display:block;text-align:center;font-size:11.5px;font-weight:700;color:#0369A1;margin-top:4px}
+.mwk.on .mft{color:#0F766E}
+.mwk.past .mft{color:var(--muted)}
+.mft i{font-style:normal;color:var(--muted);font-weight:600}
 .mete .chk.hasub{padding-bottom:4px}
 .mete .mcnt{flex:none;font-size:12px;font-weight:700;color:var(--muted);padding-top:3px}
 .msubs{margin:0 0 8px 34px;display:flex;flex-direction:column;gap:2px}
@@ -942,7 +952,8 @@ function duesOn(d){ return Object.values(S.c.tasks || {}).filter(t => t.scope ==
 const PJ_COLS = ['#DB2777','#7C3AED','#0891B2','#B45309','#4F46E5','#65A30D','#C026D3'];
 function pjColor(t){ if (t.c) return t.c; let h = 0; String(t.text).split('').forEach(ch => { h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return PJ_COLS[h % PJ_COLS.length]; }
 function pjNotes(ms){ const out = []; ms.forEach(m => { const n = m.k === 'start' ? (m.t.startNote || 'Inizio: '+m.t.text) : (m.t.endNote || 'Scadenza: '+m.t.text); if (!out.includes(n)) out.push(n); }); return out; }
-function pjMarks(d){ const out = []; Object.values(S.c.tasks || {}).forEach(t => { if (t.scope !== 'list' || t.done || t.noCal) return; if (t.start === d) out.push({t, k:'start'}); if (t.due === d) out.push({t, k:'end'}); }); return out; }
+function meteDated(){ const out = []; (page('mete').items || []).forEach(x => { if (x.start || x.due) out.push(Object.assign({scope:'list'}, x)); (x.subs || []).forEach(y => { if (y.start || y.due) out.push(Object.assign({scope:'list'}, y)); }); }); return out; }
+function pjMarks(d){ const out = []; Object.values(S.c.tasks || {}).concat(meteDated()).forEach(t => { if (t.scope !== 'list' || t.done || t.noCal) return; if (t.start === d) out.push({t, k:'start'}); if (t.due === d) out.push({t, k:'end'}); }); return out; }
 function catBlocks(list, scope){
   const rows = list.map(c => { const ts = tasksOf(scope, c.id); return {c, ts, open: ts.filter(t => !t.done).length}; });
   const pin = r => (r.c.id === 'studio') ? 1 : 0;
@@ -1145,23 +1156,30 @@ function sheetPrep(){
 }
 function sheetToWeeks(id){
   const t = S.c.tasks[id]; if (!t) return '';
-  const ws0 = weekStart(); const n = 10 + (S.wkMore || 0);
+  const mo = S.wkMonth || ym(today()); const [y, m] = mo.split('-').map(Number);
+  const first = new Date(y, m-1, 1); const off = (first.getDay()+6)%7;
+  const dim = new Date(y, m, 0).getDate(); const rows = Math.ceil((off+dim)/7);
+  const td = today(); const ws0 = weekStart();
   const have = new Set(Object.values(S.c.tasks).filter(c => c.scope === 'week' && c.fromId === id).map(c => taskWeek(c)));
-  let b = '<div class="card wkpick">';
-  for (let i = 0; i < n; i++){
-    const ws = addDays(ws0, 7*i); const on = have.has(ws);
-    const lbl = i === 0 ? 'Questa settimana' : i === 1 ? 'Settimana prossima' : 'Tra '+i+' settimane';
-    b += '<div class="wkrow'+(on ? ' on' : '')+'"><div class="wkd"><b>'+fmt(ws,{day:'numeric',month:'short'})+' – '+fmt(addDays(ws,6),{day:'numeric',month:'short'})+'</b><span>'+lbl+'</span></div><button class="pill'+(on ? '' : ' ghost')+'" data-a="wkPick" data-id="'+id+'" data-w="'+ws+'">'+(on ? '✓ Aggiunto' : '+ Aggiungi')+'</button></div>';
+  const title = first.toLocaleDateString('it-IT', {month:'long', year:'numeric'});
+  let b = '<div class="mcal"><div class="cal-h"><h2>'+esc(title)+'</h2>'+(mo !== ym(td) ? '<button class="today-b" data-a="wkMonToday">Oggi</button>' : '')+'<button class="ibtn" data-a="wkMonPrev" aria-label="Mese precedente">'+I.left+'</button><button class="ibtn" data-a="wkMonNext" aria-label="Mese successivo">'+I.right+'</button></div>';
+  b += '<div class="mwd">'+['L','M','M','G','V','S','D'].map(d => '<div>'+d+'</div>').join('')+'</div>';
+  for (let r = 0; r < rows; r++){
+    const ws = ymd(new Date(y, m-1, 1-off+7*r)); const on = have.has(ws); const past = ws < ws0;
+    const alt = Math.abs(Math.round((parseD(ws) - parseD(ws0)) / (7*864e5))) % 2 === 0;
+    let days = '';
+    for (let k = 0; k < 7; k++){ const d = addDays(ws, k); days += '<span class="'+(ym(d) !== mo ? 'o' : '')+(d === td ? ' t' : '')+'">'+parseD(d).getDate()+'</span>'; }
+    const foot = past ? 'Settimana passata' : on ? '✓ Aggiunto · tocca per togliere' : '+ Aggiungi a questa settimana';
+    b += '<button class="mwk'+(alt ? ' az' : '')+(on ? ' on' : '')+(past ? ' past' : '')+'"'+(past ? ' disabled' : ' data-a="wkPick" data-id="'+id+'" data-w="'+ws+'"')+'><span class="mdays">'+days+'</span><span class="mft">'+foot+(ws === ws0 && !past ? ' · <i>questa settimana</i>' : '')+'</span></button>';
   }
-  b += '<div style="text-align:center;margin-top:8px"><button class="mini" data-a="wkMore">Altre settimane ↓</button></div></div>';
-  b += '<div class="help">Tocca “+ Aggiungi” su tutte le settimane che vuoi. Per toglierlo da una settimana tocca “✓ Aggiunto”. In Personali/Progetti l’impegno resta.</div>';
+  b += '</div><div class="help">Tocca tutte le settimane in cui vuoi l’impegno. Con le frecce cambi mese. In Personali/Progetti l’impegno resta.</div>';
   b += '<div class="btns"><button class="pill" data-a="sheetClose">Fatto</button></div>';
-  return sheetFrame('Aggiungi alla settimana', esc(t.text), b);
+  return sheetFrame('Aggiungi alle settimane', esc(t.text), b);
 }
 function sheetMeteSubs(id){
   const it = (page('mete').items || []).find(x => x.id === id); if (!it || !it.subs) return '';
   const sb = it.subs; const sd = sb.filter(y => y.done).length;
-  let b = '<div class="card">'+progress(sd, sb.length) + sb.map(y => chkRow(y.done, 'data-a="meteSub" data-id="'+it.id+'" data-s="'+y.id+'"', y.text)).join('') + '</div>';
+  let b = '<div class="card">'+progress(sd, sb.length) + sb.map(y => chkRow(y.done, 'data-a="meteSub" data-id="'+it.id+'" data-s="'+y.id+'"', y.text, '', '', '', dlLabel(y, false))).join('') + '</div>';
   b += '<div class="help">Spunta ogni voce quando la completi. Quando sono tutte spuntate, si spunta anche la meta.</div>';
   return sheetFrame(it.text, sd+' su '+sb.length, b);
 }
@@ -1426,7 +1444,7 @@ function renderMete(force){
   gOrd.forEach(g => { const gi = items.filter(x => (x.group || '') === g); if (!gi.length) return;
     if (g) h += '<div class="grp-t" style="margin-top:'+(firstG ? '6px' : '18px')+'">'+esc(g)+'</div>'; firstG = false;
     gi.forEach(x => { const sb = x.subs || []; const sd = sb.filter(y => y.done).length;
-      h += chkRow(x.done, 'data-a="meteChk" data-id="'+x.id+'"', x.text, (sb.length ? '<span class="mcnt">'+sd+'/'+sb.length+'</span><button class="act" data-a="meteSubs" data-id="'+x.id+'">'+esc(x.subsLabel || 'Vedi voci')+'</button>' : '') + (x.details ? '<button class="act" data-a="meteDet" data-id="'+x.id+'">Vedi dettagli</button>' : '')); }); });
+      h += chkRow(x.done, 'data-a="meteChk" data-id="'+x.id+'"', x.text, (sb.length ? '<span class="mcnt">'+sd+'/'+sb.length+'</span><button class="act" data-a="meteSubs" data-id="'+x.id+'">'+esc(x.subsLabel || 'Vedi voci')+'</button>' : '') + (x.details ? '<button class="act" data-a="meteDet" data-id="'+x.id+'">Vedi dettagli</button>' : ''), '', '', dlLabel(x, false)); }); });
   if (!items.length) h += '<div class="empty">Nessuna meta. Aggiungile da Impostazioni → Modifica mete.</div>';
   h += '</div>';
   if ((p.character || []).length) h += '<div class="card"><h3>'+esc(p.characterTitle || 'Valori')+'</h3><ol>'+p.character.map(c => '<li>'+esc(c)+'</li>').join('')+'</ol></div>';
@@ -1792,7 +1810,7 @@ const A = {
     Object.entries(S.c.tasks).forEach(([cid, c]) => { if (c.fromId === id && cid !== id) put('tasks/'+cid, Object.assign({}, c, patch)); });
     render(true);
   },
-  taskToWeek(el){ if (!S.c.tasks[el.dataset.id]) return; S.wkMore = 0; openSheet({type:'toWeeks', id:el.dataset.id}); },
+  taskToWeek(el){ if (!S.c.tasks[el.dataset.id]) return; S.wkMonth = ym(today()); openSheet({type:'toWeeks', id:el.dataset.id}); },
   wkPick(el){
     const id = el.dataset.id; const ws = el.dataset.w; const t = S.c.tasks[id]; if (!t) return;
     const ex = Object.entries(S.c.tasks).find(([,c]) => c.scope === 'week' && c.fromId === id && taskWeek(c) === ws);
@@ -1801,7 +1819,9 @@ const A = {
     S.openCat['week:'+t.cat] = true; lsSet('openCat', S.openCat);
     toast('Aggiunto alla settimana del '+fmt(ws,{day:'numeric',month:'short'})+' ✓'); render(true);
   },
-  wkMore(){ S.wkMore = (S.wkMore || 0) + 8; render(true); },
+  wkMonPrev(){ const [y,m] = (S.wkMonth || ym(today())).split('-').map(Number); S.wkMonth = ym(ymd(new Date(y, m-2, 1))); render(true); },
+  wkMonNext(){ const [y,m] = (S.wkMonth || ym(today())).split('-').map(Number); S.wkMonth = ym(ymd(new Date(y, m, 1))); render(true); },
+  wkMonToday(){ S.wkMonth = ym(today()); render(true); },
   taskEdit(el){ openSheet({type:'task', id:el.dataset.id}); },
   weekSec(el){ S.weekSec = S.weekSec || {}; S.weekSec[el.dataset.id] = !S.weekSec[el.dataset.id]; render(true); },
   taskSave(el){ const id = el.dataset.id; const t = S.c.tasks[id]; const text = $('taskText').value.trim(); if (!t || !text) return; const nt = Object.assign({}, t, {text, cat:$('taskCat').value}); if ($('taskDue')){ ['start','due','short'].forEach(k => { const v = $('task'+k[0].toUpperCase()+k.slice(1)).value.trim(); if (v) nt[k] = v; else delete nt[k]; }); } put('tasks/'+id, nt); closeSheet(); render(true); },

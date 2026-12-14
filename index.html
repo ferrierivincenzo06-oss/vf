@@ -443,6 +443,11 @@ select.field{width:100%;appearance:none}
 .shop .q{flex:0 0 100%;padding-left:34px;font-size:12.5px;font-weight:700;color:var(--muted)}
 .mete .chk{padding:10px 0}
 .mete .chk .t{font-weight:600}
+.wkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
+.wkrow + .wkrow{border-top:1px solid #EEF5F7}
+.wkrow .wkd{display:flex;flex-direction:column;line-height:1.25}
+.wkrow .wkd span{font-size:12px;color:var(--muted);font-weight:600}
+.wkrow .pill{min-width:112px}
 .mete .chk.hasub{padding-bottom:4px}
 .mete .mcnt{flex:none;font-size:12px;font-weight:700;color:var(--muted);padding-top:3px}
 .msubs{margin:0 0 8px 34px;display:flex;flex-direction:column;gap:2px}
@@ -764,6 +769,7 @@ function tasksOf(scope, cat){
     .filter(t => { if (scope !== 'week') return true; const v = viewWeek(), tw = taskWeek(t); return v === weekStart() ? tw <= v : tw === v; })
     .sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
 }
+function weekCopies(id){ const ws = weekStart(); return Object.entries(S.c.tasks).filter(([,t]) => t.scope === 'week' && t.fromId === id && taskWeek(t) >= ws); }
 function weekCopyOf(id){ const ws = weekStart(); return Object.entries(S.c.tasks).find(([,t]) => t.scope === 'week' && t.fromId === id && taskWeek(t) === ws) || null; }
 function needsBackup(){ return false; /* backup automatico settimanale su Google Drive (Claude, ogni domenica) */ }
 function doneListCount(){ return Object.values(S.c.tasks).filter(t => t.done).length; }
@@ -951,7 +957,7 @@ function catBlocks(list, scope){
       if (!ts.length) h += '<div class="help">Nessun impegno.</div>';
       ts.forEach(t => {
         let wk = '';
-        if (scope === 'list' && !t.done){ const inW = weekCopyOf(t.id); wk = '<button class="act wk'+(inW?' on':'')+'" data-a="taskToWeek" data-id="'+t.id+'">'+(inW ? '↩ Settimana' : '+ Settimana')+'</button>'; }
+        if (scope === 'list' && !t.done){ const nW = weekCopies(t.id).length; wk = '<button class="act wk'+(nW?' on':'')+'" data-a="taskToWeek" data-id="'+t.id+'">'+(nW ? '📅 '+nW+(nW > 1 ? ' settimane' : ' settimana') : '+ Settimana')+'</button>'; }
         const sub = scope === 'list' ? dlLabel(t, true) : dlLabel(t.fromId ? S.c.tasks[t.fromId] : t, false);
         h += chkRow(t.done, 'data-a="taskChk" data-id="'+t.id+'"', t.text, wk + '<button class="x" data-a="taskEdit" data-id="'+t.id+'" aria-label="Modifica">'+I.dots+'</button>', '', '', sub);
       });
@@ -1136,6 +1142,21 @@ function sheetPrep(){
   b += '<div class="card"><h3>👨‍🍳 Procedimento</h3><ol class="steps">' + (pr.steps || []).map(s => '<li>'+esc(s)+'</li>').join('') + '</ol></div>';
   if (pr.note) b += '<div class="help">'+esc(pr.note)+'</div>';
   return sheetFrame('Preparazione della domenica', esc(pr.sub || ''), b);
+}
+function sheetToWeeks(id){
+  const t = S.c.tasks[id]; if (!t) return '';
+  const ws0 = weekStart(); const n = 10 + (S.wkMore || 0);
+  const have = new Set(Object.values(S.c.tasks).filter(c => c.scope === 'week' && c.fromId === id).map(c => taskWeek(c)));
+  let b = '<div class="card wkpick">';
+  for (let i = 0; i < n; i++){
+    const ws = addDays(ws0, 7*i); const on = have.has(ws);
+    const lbl = i === 0 ? 'Questa settimana' : i === 1 ? 'Settimana prossima' : 'Tra '+i+' settimane';
+    b += '<div class="wkrow'+(on ? ' on' : '')+'"><div class="wkd"><b>'+fmt(ws,{day:'numeric',month:'short'})+' – '+fmt(addDays(ws,6),{day:'numeric',month:'short'})+'</b><span>'+lbl+'</span></div><button class="pill'+(on ? '' : ' ghost')+'" data-a="wkPick" data-id="'+id+'" data-w="'+ws+'">'+(on ? '✓ Aggiunto' : '+ Aggiungi')+'</button></div>';
+  }
+  b += '<div style="text-align:center;margin-top:8px"><button class="mini" data-a="wkMore">Altre settimane ↓</button></div></div>';
+  b += '<div class="help">Tocca “+ Aggiungi” su tutte le settimane che vuoi. Per toglierlo da una settimana tocca “✓ Aggiunto”. In Personali/Progetti l’impegno resta.</div>';
+  b += '<div class="btns"><button class="pill" data-a="sheetClose">Fatto</button></div>';
+  return sheetFrame('Aggiungi alla settimana', esc(t.text), b);
 }
 function sheetMeteSubs(id){
   const it = (page('mete').items || []).find(x => x.id === id); if (!it || !it.subs) return '';
@@ -1442,6 +1463,7 @@ function renderSheet(force){
   else if (s.type === 'meteAll') html = sheetMeteAll();
   else if (s.type === 'meteDet') html = sheetMeteDet(s.id);
   else if (s.type === 'meteSubs') html = sheetMeteSubs(s.id);
+  else if (s.type === 'toWeeks') html = sheetToWeeks(s.id);
   else if (s.type === 'prep') html = sheetPrep();
   else if (s.type === 'note') html = sheetNote(s);
   else if (s.type === 'folder') html = sheetFolder(s.id);
@@ -1512,7 +1534,7 @@ function guideHTML(){
     '<li><b>Riempi giorno</b>: dentro un giorno spunta il quadratino “Riempi giorno” e nel calendario quel giorno diventa tutto azzurro (es. giorni fuori casa). Rispunta per toglierlo.</li>' +
     '<li><b>Note del giorno</b>: in cima a ogni giorno c’è il riquadro “📝 Note”. Toccalo per scrivere, poi “Salva”.</li>' +
     '<li><b>Categorie</b>: mette in alto quelle con più impegni e aggiorna i cerchietti.</li>' +
-    '<li><b>“+ Settimana”</b>: in Personali e Progetti, accanto a ogni impegno, lo copia nella scheda Settimana (questa settimana) nella stessa categoria. Se hai sbagliato, tocca “↩ Settimana” e lo toglie dalla settimana (in Personali/Progetti resta). Quando lo spunti in un posto, si spunta anche nell’altro.</li>' +
+    '<li><b>“+ Settimana”</b>: in Personali e Progetti, accanto a ogni impegno, apre la lista delle settimane (una per riga): tocca “+ Aggiungi” su tutte quelle che vuoi e lo copia in quelle settimane, nella stessa categoria. “✓ Aggiunto” lo toglie da quella settimana (in Personali/Progetti resta). Il pulsante poi mostra in quante settimane è. Se spunti l’impegno in Personali/Progetti si spunta ovunque; se lo spunti in una settimana, in Personali/Progetti si spunta quando è fatto in tutte le settimane.</li>' +
     '<li><b>Promemoria</b>: ti avvisa sul calendario (e col pallino arancione) se è ora della pulizia.</li><li><b>Backup automatico ogni domenica (verso le 20:40)</b>: Claude copia da solo tutti i tuoi dati in un nuovo file nella cartella <b>“VF Backup”</b> del tuo Google Drive (drive.google.com → Il mio Drive → VF Backup; dal telefono app Google Drive → File → Il mio Drive → VF Backup) e ti manda una <b>notifica sul telefono dall’app Claude</b> (“Backup VF fatto ✓”). Ogni settimana si aggiunge un file nuovo con la data; i vecchi restano. Così il database viene usato almeno una volta a settimana e non va mai in pausa, nemmeno se non apri VF.</li><li><b>Mac e iPhone sincronizzati</b>: quello che scrivi su uno compare sull’altro in pochi secondi. I dati stanno online (Supabase), non nel dispositivo.</li><li><b>Accesso</b>: email e password le metti una volta sola per dispositivo (Mac e iPhone). Te le richiede solo se premi “Esci dall’account”, se cancelli l’app o se cancelli i dati di Safari: i dati non si perdono mai, rientri e ritrovi tutto.</li>' +
     '<li><b>Salvataggio</b>: tutto quello che spunti o aggiungi si salva online subito. Quando modifichi un testo (routine, soldi, fisico, note) premi “Salva”.</li></ul>' +
   '<h4>📅 Cosa compare da solo nel calendario</h4><ul>' +
@@ -1766,20 +1788,20 @@ const A = {
     const id = el.dataset.id; const t = S.c.tasks[id]; if (!t) return; const done = !t.done; const patch = {done, doneAt: done ? Date.now() : null};
     put('tasks/'+id, Object.assign({}, t, patch));
     /* tieni allineati originale (Personali/Progetti) e copia in Settimana */
-    if (t.fromId && S.c.tasks[t.fromId]) put('tasks/'+t.fromId, Object.assign({}, S.c.tasks[t.fromId], patch));
+    if (t.fromId && S.c.tasks[t.fromId]){ const sib = Object.entries(S.c.tasks).filter(([cid, c]) => c.fromId === t.fromId && c.scope === 'week'); const all = sib.every(([cid, c]) => cid === id ? done : c.done); put('tasks/'+t.fromId, Object.assign({}, S.c.tasks[t.fromId], {done: all, doneAt: all ? Date.now() : null})); }
     Object.entries(S.c.tasks).forEach(([cid, c]) => { if (c.fromId === id && cid !== id) put('tasks/'+cid, Object.assign({}, c, patch)); });
     render(true);
   },
-  taskToWeek(el){
-    const id = el.dataset.id; const t = S.c.tasks[id]; if (!t) return;
-    const ex = weekCopyOf(id);
-    if (ex){ del('tasks/'+ex[0]); toast('Tolto dalla settimana ↩'); render(true); return; }
-    const ws = weekStart();
+  taskToWeek(el){ if (!S.c.tasks[el.dataset.id]) return; S.wkMore = 0; openSheet({type:'toWeeks', id:el.dataset.id}); },
+  wkPick(el){
+    const id = el.dataset.id; const ws = el.dataset.w; const t = S.c.tasks[id]; if (!t) return;
+    const ex = Object.entries(S.c.tasks).find(([,c]) => c.scope === 'week' && c.fromId === id && taskWeek(c) === ws);
+    if (ex){ del('tasks/'+ex[0]); toast('Tolto da quella settimana ↩'); render(true); return; }
     put('tasks/'+uid(), {text:t.text, cat:t.cat, scope:'week', week:ws, fromId:id, done:false, doneAt:null, createdAt:Date.now()});
     S.openCat['week:'+t.cat] = true; lsSet('openCat', S.openCat);
-    const c = cats().find(x => x.id === t.cat);
-    toast('Aggiunto alla settimana'+(c ? ' in “'+c.name+'”' : '')+' ✓'); render(true);
+    toast('Aggiunto alla settimana del '+fmt(ws,{day:'numeric',month:'short'})+' ✓'); render(true);
   },
+  wkMore(){ S.wkMore = (S.wkMore || 0) + 8; render(true); },
   taskEdit(el){ openSheet({type:'task', id:el.dataset.id}); },
   weekSec(el){ S.weekSec = S.weekSec || {}; S.weekSec[el.dataset.id] = !S.weekSec[el.dataset.id]; render(true); },
   taskSave(el){ const id = el.dataset.id; const t = S.c.tasks[id]; const text = $('taskText').value.trim(); if (!t || !text) return; const nt = Object.assign({}, t, {text, cat:$('taskCat').value}); if ($('taskDue')){ ['start','due','short'].forEach(k => { const v = $('task'+k[0].toUpperCase()+k.slice(1)).value.trim(); if (v) nt[k] = v; else delete nt[k]; }); } put('tasks/'+id, nt); closeSheet(); render(true); },

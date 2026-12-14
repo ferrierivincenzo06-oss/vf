@@ -41,7 +41,7 @@
   pages/alimentazione { body } oppure { intro, days:[{d,tag?,free?,colazione?,spuntino?,cena?:testo|{A,B}}] (free = testo unico senza colazione/cena) (A/B = settimane alterne), altNote, pranzo,
                  prep:{sub,intro,ingredients:[[nome,qta]],steps:[testo],note}, shopping:[{id,text,qty}], blocks:[{title,rows:[[k,v]]}] }
   pages/alimentazione.plans? [{id,label,from?,to?,intro?,meals:[{emoji,title,tag?,hint?,alts:[testo],free?,prep?}]}] → sottoschede cliccabili (al posto di days)
-  pages/mete items[].subs? [{id,text,done}] (sotto-voci piccole spuntabili; la meta è fatta quando lo sono tutte; spuntare la meta spunta tutte)
+  pages/mete items[].subs? [{id,text,done}] (sotto-voci spuntabili, si aprono col pulsante subsLabel? es. "Vedi esami"; la meta è fatta quando lo sono tutte; spuntare la meta spunta tutte)
   pages/mete items[].details? { title, cols:[..], rows:[{c:[..],hl?}], note } → pulsante "Vedi dettagli"
   notes/<id>  { folder, title, body, updatedAt }
   studio/piano   { giorni:{ 'YYYY-MM-DD':{ blocchi:[{inizio,fine,materia,tipo:'teoria'|'esercizi'|'lezione'|'gruppo'|'recupero'|'ripasso'|'pausa'|'report',cosa,come?,strumenti?}], obiettivo_minimo, nota?, schema?:'pieno', codici } },
@@ -1137,6 +1137,13 @@ function sheetPrep(){
   if (pr.note) b += '<div class="help">'+esc(pr.note)+'</div>';
   return sheetFrame('Preparazione della domenica', esc(pr.sub || ''), b);
 }
+function sheetMeteSubs(id){
+  const it = (page('mete').items || []).find(x => x.id === id); if (!it || !it.subs) return '';
+  const sb = it.subs; const sd = sb.filter(y => y.done).length;
+  let b = '<div class="card">'+progress(sd, sb.length) + sb.map(y => chkRow(y.done, 'data-a="meteSub" data-id="'+it.id+'" data-s="'+y.id+'"', y.text)).join('') + '</div>';
+  b += '<div class="help">Spunta ogni voce quando la completi. Quando sono tutte spuntate, si spunta anche la meta.</div>';
+  return sheetFrame(it.text, sd+' su '+sb.length, b);
+}
 function sheetMeteDet(id){
   const it = (page('mete').items || []).find(x => x.id === id); if (!it || !it.details) return '';
   const d = it.details;
@@ -1398,8 +1405,7 @@ function renderMete(force){
   gOrd.forEach(g => { const gi = items.filter(x => (x.group || '') === g); if (!gi.length) return;
     if (g) h += '<div class="grp-t" style="margin-top:'+(firstG ? '6px' : '18px')+'">'+esc(g)+'</div>'; firstG = false;
     gi.forEach(x => { const sb = x.subs || []; const sd = sb.filter(y => y.done).length;
-      h += chkRow(x.done, 'data-a="meteChk" data-id="'+x.id+'"', x.text, (sb.length ? '<span class="mcnt">'+sd+'/'+sb.length+'</span>' : '') + (x.details ? '<button class="act" data-a="meteDet" data-id="'+x.id+'">Vedi dettagli</button>' : ''), '', sb.length ? 'hasub' : '');
-      if (sb.length) h += '<div class="msubs">' + sb.map(y => '<div class="msub'+(y.done ? ' done' : '')+'" data-a="meteSub" data-id="'+x.id+'" data-s="'+y.id+'"><span class="sbox">'+I.check+'</span><span>'+esc(y.text)+'</span></div>').join('') + '</div>'; }); });
+      h += chkRow(x.done, 'data-a="meteChk" data-id="'+x.id+'"', x.text, (sb.length ? '<span class="mcnt">'+sd+'/'+sb.length+'</span><button class="act" data-a="meteSubs" data-id="'+x.id+'">'+esc(x.subsLabel || 'Vedi voci')+'</button>' : '') + (x.details ? '<button class="act" data-a="meteDet" data-id="'+x.id+'">Vedi dettagli</button>' : '')); }); });
   if (!items.length) h += '<div class="empty">Nessuna meta. Aggiungile da Impostazioni → Modifica mete.</div>';
   h += '</div>';
   if ((p.character || []).length) h += '<div class="card"><h3>'+esc(p.characterTitle || 'Valori')+'</h3><ol>'+p.character.map(c => '<li>'+esc(c)+'</li>').join('')+'</ol></div>';
@@ -1435,6 +1441,7 @@ function renderSheet(force){
   else if (s.type === 'meteItem') html = sheetMeteItem(s.id);
   else if (s.type === 'meteAll') html = sheetMeteAll();
   else if (s.type === 'meteDet') html = sheetMeteDet(s.id);
+  else if (s.type === 'meteSubs') html = sheetMeteSubs(s.id);
   else if (s.type === 'prep') html = sheetPrep();
   else if (s.type === 'note') html = sheetNote(s);
   else if (s.type === 'folder') html = sheetFolder(s.id);
@@ -1809,6 +1816,7 @@ const A = {
   meteSub(el){ const items = (page('mete').items || []).map(x => { if (x.id !== el.dataset.id) return x; const subs = (x.subs || []).map(y => y.id === el.dataset.s ? Object.assign({}, y, {done:!y.done}) : y); return Object.assign({}, x, {subs, done: subs.length > 0 && subs.every(y => y.done)}); }); putPage('mete', {items}); render(true); },
   meteAllEdit(){ openSheet({type:'meteAll'}); },
   meteDet(el){ openSheet({type:'meteDet', id:el.dataset.id}); },
+  meteSubs(el){ openSheet({type:'meteSubs', id:el.dataset.id}); },
   prepOpen(){ openSheet({type:'prep'}); },
   shopSel(el){ const s = S.shopSel || (S.shopSel = new Set()); const id = el.dataset.id; s.has(id) ? s.delete(id) : s.add(id); render(true); },
   shopAll(){ const list = page('alimentazione').shopping || []; const s = S.shopSel || (S.shopSel = new Set()); if (s.size === list.length) s.clear(); else list.forEach(x => s.add(x.id)); render(true); },

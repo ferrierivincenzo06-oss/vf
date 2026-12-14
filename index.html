@@ -1185,8 +1185,10 @@ function sheetToWeeks(id){
 function sheetMeteSubs(id){
   const it = (page('mete').items || []).find(x => x.id === id); if (!it || !it.subs) return '';
   const sb = it.subs; const sd = sb.filter(y => y.done).length; const nn = it.need || sb.length;
-  let b = '<div class="card">'+progress(Math.min(sd, nn), nn) + sb.map(y => chkRow(y.done, 'data-a="meteSub" data-id="'+it.id+'" data-s="'+y.id+'"', y.text, '', '', '', dlLabel(y, false))).join('') + '</div>';
-  b += '<div class="help">Spunta ogni voce quando la completi. Quando sono tutte spuntate, si spunta anche la meta.</div>';
+  let b = '<div class="card">'+progress(Math.min(sd, nn), nn) + sb.map(y => chkRow(y.done, 'data-a="meteSub" data-id="'+it.id+'" data-s="'+y.id+'"', y.text, '<button class="x" data-a="meteSubDel" data-id="'+it.id+'" data-s="'+y.id+'" aria-label="Elimina">'+I.x+'</button>', '', '', dlLabel(y, false))).join('');
+  const w = String(it.subsLabel || '').trim().split(/\s+/).pop().toLowerCase(); const one = {esami:'esame', libri:'libro', percorsi:'percorso', viaggi:'viaggio', eventi:'evento'}[w] || 'voce';
+  b += '<form class="add" data-f="meteSubAdd" data-id="'+it.id+'"><input name="t" placeholder="Aggiungi '+one+'…" autocomplete="off" data-focus="meteSubAdd"><button aria-label="Aggiungi">'+I.plus+'</button></form></div>';
+  b += '<div class="help">Spunta ogni voce quando la completi: quando arrivi al numero che serve, si spunta anche la meta. Con la × togli una voce.</div>';
   return sheetFrame(it.text, sd+' su '+nn, b);
 }
 function sheetMeteDet(id){
@@ -1873,6 +1875,7 @@ const A = {
   meteSub(el){ const items = (page('mete').items || []).map(x => { if (x.id !== el.dataset.id) return x; const subs = (x.subs || []).map(y => y.id === el.dataset.s ? Object.assign({}, y, {done:!y.done}) : y); const nd = subs.filter(y => y.done).length; return Object.assign({}, x, {subs, done: subs.length > 0 && (x.need ? nd >= x.need : nd === subs.length)}); }); putPage('mete', {items}); render(true); },
   meteAllEdit(){ openSheet({type:'meteAll'}); },
   meteDet(el){ openSheet({type:'meteDet', id:el.dataset.id}); },
+  meteSubDel(el){ putPage('mete', {items:(page('mete').items||[]).map(x => { if (x.id !== el.dataset.id) return x; const subs = (x.subs || []).filter(y => y.id !== el.dataset.s); const nd = subs.filter(y => y.done).length; return Object.assign({}, x, {subs, done: subs.length > 0 && (x.need ? nd >= x.need : nd === subs.length)}); })}); render(true); },
   meteSubs(el){ openSheet({type:'meteSubs', id:el.dataset.id}); },
   prepOpen(){ openSheet({type:'prep'}); },
   shopSel(el){ const s = S.shopSel || (S.shopSel = new Set()); const id = el.dataset.id; s.has(id) ? s.delete(id) : s.add(id); render(true); },
@@ -2012,6 +2015,7 @@ document.addEventListener('submit', ev => {
   else if (kind === 'taskAdd'){ put('tasks/'+uid(), Object.assign({text:v, cat:f.dataset.cat, scope:f.dataset.scope, done:false, doneAt:null, createdAt:Date.now()}, f.dataset.scope === 'week' ? {week: viewWeek()} : {})); }
   else if (kind === 'catAdd'){ const id = 'c'+uid(); putCfg({cats: cats().concat([{id, name:v, kind:f.dataset.kind}])}); S.openCat['list:'+id] = true; }
   else if (kind === 'fixedAdd'){ const w = parseWeek(cfg().week); w.fixed.push(v); putCfg({week: weekToText(w)}); }
+  else if (kind === 'meteSubAdd'){ putPage('mete', {items:(page('mete').items||[]).map(x => { if (x.id !== f.dataset.id) return x; const subs = (x.subs || []).concat([{id:'s'+uid(), text:v, done:false}]); const nd = subs.filter(y => y.done).length; return Object.assign({}, x, {subs, done: x.need ? nd >= x.need : nd === subs.length}); })}); }
   else if (kind === 'meteAdd'){ putPage('mete', {items:(page('mete').items||[]).concat([{id:uid(), text:v, done:false, group:f.dataset.g || 'Privata'}])}); }
   else if (kind === 'folderAdd'){ putCfg({noteFolders:(cfg().noteFolders||[]).concat([{id:'f'+uid(), name:v}])}); }
   inp.value = '';

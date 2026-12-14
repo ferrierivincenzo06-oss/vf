@@ -780,7 +780,11 @@ function tasksOf(scope, cat){
   const ws = weekStartMs();
   return Object.entries(S.c.tasks).map(([id, t]) => Object.assign({id}, t))
     .filter(t => t.scope === scope && (!cat || t.cat === cat))
-    .filter(t => { if (scope !== 'week') return true; const v = viewWeek(), tw = taskWeek(t); return v === weekStart() ? tw <= v : tw === v; })
+    .filter(t => { if (scope !== 'week') return true; const v = viewWeek(), tw = taskWeek(t), cur = weekStart();
+      if (v === cur) return tw <= v;
+      if (v > cur) return tw === v;
+      /* settimana passata: quello che non era fatto è passato alla settimana dopo, quindi qui restano solo le cose fatte in quella settimana */
+      return tw === v && t.done && (!t.doneAt || t.doneAt < parseD(addDays(v, 7)).getTime()); })
     .filter((t, i, arr) => { if (scope !== 'week' || !t.fromId) return true; /* stesso impegno in più settimane: in questa settimana compare una volta sola (la copia più recente) */
       const tw = taskWeek(t); return !arr.some(o => o !== t && o.fromId === t.fromId && (taskWeek(o) > tw || (taskWeek(o) === tw && (o.createdAt||0) > (t.createdAt||0)))); })
     .sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
@@ -1816,8 +1820,8 @@ const A = {
     const id = el.dataset.id; const t = S.c.tasks[id]; if (!t) return; const done = !t.done; const patch = {done, doneAt: done ? Date.now() : null};
     put('tasks/'+id, Object.assign({}, t, patch));
     /* tieni allineati originale (Personali/Progetti) e copia in Settimana */
-    /* stesso impegno in più settimane: spuntato in una = spuntato in tutte (e nell'originale) */
-    if (t.fromId){ if (S.c.tasks[t.fromId]) put('tasks/'+t.fromId, Object.assign({}, S.c.tasks[t.fromId], patch)); Object.entries(S.c.tasks).forEach(([cid, c]) => { if (cid !== id && c.fromId === t.fromId) put('tasks/'+cid, Object.assign({}, c, patch)); }); }
+    /* stesso impegno in più settimane: spuntato in una = spuntato anche nelle settimane dopo (e nell'originale); le settimane prima non si toccano */
+    if (t.fromId){ if (S.c.tasks[t.fromId]) put('tasks/'+t.fromId, Object.assign({}, S.c.tasks[t.fromId], patch)); Object.entries(S.c.tasks).forEach(([cid, c]) => { if (cid !== id && c.fromId === t.fromId && taskWeek(c) >= taskWeek(t)) put('tasks/'+cid, Object.assign({}, c, patch)); }); }
     Object.entries(S.c.tasks).forEach(([cid, c]) => { if (c.fromId === id && cid !== id) put('tasks/'+cid, Object.assign({}, c, patch)); });
     render(true);
   },

@@ -781,6 +781,8 @@ function tasksOf(scope, cat){
   return Object.entries(S.c.tasks).map(([id, t]) => Object.assign({id}, t))
     .filter(t => t.scope === scope && (!cat || t.cat === cat))
     .filter(t => { if (scope !== 'week') return true; const v = viewWeek(), tw = taskWeek(t); return v === weekStart() ? tw <= v : tw === v; })
+    .filter((t, i, arr) => { if (scope !== 'week' || !t.fromId) return true; /* stesso impegno in più settimane: in questa settimana compare una volta sola (la copia più recente) */
+      const tw = taskWeek(t); return !arr.some(o => o !== t && o.fromId === t.fromId && (taskWeek(o) > tw || (taskWeek(o) === tw && (o.createdAt||0) > (t.createdAt||0)))); })
     .sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
 }
 function weekCopies(id){ const ws = weekStart(); return Object.entries(S.c.tasks).filter(([,t]) => t.scope === 'week' && t.fromId === id && taskWeek(t) >= ws); }
@@ -1814,6 +1816,7 @@ const A = {
     const id = el.dataset.id; const t = S.c.tasks[id]; if (!t) return; const done = !t.done; const patch = {done, doneAt: done ? Date.now() : null};
     put('tasks/'+id, Object.assign({}, t, patch));
     /* tieni allineati originale (Personali/Progetti) e copia in Settimana */
+    if (t.fromId && done) Object.entries(S.c.tasks).forEach(([cid, c]) => { if (cid !== id && c.fromId === t.fromId && c.scope === 'week' && !c.done && taskWeek(c) < taskWeek(t)) put('tasks/'+cid, Object.assign({}, c, patch)); }); /* fatto ora = fatte anche le copie rimaste indietro */
     if (t.fromId && S.c.tasks[t.fromId]){ const sib = Object.entries(S.c.tasks).filter(([cid, c]) => c.fromId === t.fromId && c.scope === 'week'); const all = sib.every(([cid, c]) => cid === id ? done : c.done); put('tasks/'+t.fromId, Object.assign({}, S.c.tasks[t.fromId], {done: all, doneAt: all ? Date.now() : null})); }
     Object.entries(S.c.tasks).forEach(([cid, c]) => { if (c.fromId === id && cid !== id) put('tasks/'+cid, Object.assign({}, c, patch)); });
     render(true);

@@ -458,6 +458,10 @@ select.field{width:100%;appearance:none}
 .mwk.on .mft{color:#0F766E}
 .mwk.past .mft{color:var(--muted)}
 .mft i{font-style:normal;color:var(--muted);font-weight:600}
+.mwk.two{cursor:default}
+.mwk.two .mft{display:flex;gap:6px;justify-content:center}
+.mbt{flex:1;max-width:150px;border-radius:9px;padding:4px 6px;background:#fff;border:1px solid #BAE6FD;cursor:pointer}
+.mwk:not(.az) .mbt{background:#F0F9FF}
 .mete .chk.hasub{padding-bottom:4px}
 .mete .mcnt{flex:none;font-size:12px;font-weight:700;color:var(--muted);padding-top:3px}
 .msubs{margin:0 0 8px 34px;display:flex;flex-direction:column;gap:2px}
@@ -1161,6 +1165,7 @@ function sheetToWeeks(id){
   const dim = new Date(y, m, 0).getDate(); const rows = Math.ceil((off+dim)/7);
   const td = today(); const ws0 = weekStart();
   const have = new Set(Object.values(S.c.tasks).filter(c => c.scope === 'week' && c.fromId === id).map(c => taskWeek(c)));
+  const hasFut = [...have].some(w => w >= ws0);
   const title = first.toLocaleDateString('it-IT', {month:'long', year:'numeric'});
   let b = '<div class="mcal"><div class="cal-h"><h2>'+esc(title)+'</h2>'+(mo !== ym(td) ? '<button class="today-b" data-a="wkMonToday">Oggi</button>' : '')+'<button class="ibtn" data-a="wkMonPrev" aria-label="Mese precedente">'+I.left+'</button><button class="ibtn" data-a="wkMonNext" aria-label="Mese successivo">'+I.right+'</button></div>';
   b += '<div class="mwd">'+['L','M','M','G','V','S','D'].map(d => '<div>'+d+'</div>').join('')+'</div>';
@@ -1169,10 +1174,11 @@ function sheetToWeeks(id){
     const alt = Math.abs(Math.round((parseD(ws) - parseD(ws0)) / (7*864e5))) % 2 === 0;
     let days = '';
     for (let k = 0; k < 7; k++){ const d = addDays(ws, k); days += '<span class="'+(ym(d) !== mo ? 'o' : '')+(d === td ? ' t' : '')+'">'+parseD(d).getDate()+'</span>'; }
-    const foot = past ? 'Settimana passata' : on ? '✓ Aggiunto · tocca per togliere' : '+ Aggiungi a questa settimana';
-    b += '<button class="mwk'+(alt ? ' az' : '')+(on ? ' on' : '')+(past ? ' past' : '')+'"'+(past ? ' disabled' : ' data-a="wkPick" data-id="'+id+'" data-w="'+ws+'"')+'><span class="mdays">'+days+'</span><span class="mft">'+foot+(ws === ws0 && !past ? ' · <i>questa settimana</i>' : '')+'</span></button>';
+    const two = !past && !on && hasFut;
+    const foot = past ? 'Settimana passata' : on ? '✓ Aggiunto · tocca per togliere' : two ? '<span class="mbt" data-a="wkMove" data-id="'+id+'" data-w="'+ws+'">⇄ Sposta qui</span><span class="mbt" data-a="wkPick" data-id="'+id+'" data-w="'+ws+'">+ Anche qui</span>' : '+ Aggiungi a questa settimana';
+    b += '<div class="mwk'+(alt ? ' az' : '')+(on ? ' on' : '')+(past ? ' past' : '')+(two ? ' two' : '')+'"'+(past || two ? '' : ' data-a="wkPick" data-id="'+id+'" data-w="'+ws+'"')+'><span class="mdays">'+days+'</span><span class="mft">'+foot+(ws === ws0 && !past && !two ? ' · <i>questa settimana</i>' : '')+'</span></div>';
   }
-  b += '</div><div class="help">Tocca tutte le settimane in cui vuoi l’impegno. Con le frecce cambi mese. In Personali/Progetti l’impegno resta.</div>';
+  b += '</div><div class="help">'+(hasFut ? 'In verde la settimana in cui l’hai messo. Su un’altra settimana: “⇄ Sposta qui” lo cambia di settimana, “+ Anche qui” lo aggiunge anche lì. Tocca il verde per toglierlo.' : 'Tocca la settimana (o le settimane) in cui vuoi l’impegno. Con le frecce cambi mese.')+' In Personali/Progetti l’impegno resta.</div>';
   b += '<div class="btns"><button class="pill" data-a="sheetClose">Fatto</button></div>';
   return sheetFrame('Aggiungi alle settimane', esc(t.text), b);
 }
@@ -1810,7 +1816,16 @@ const A = {
     Object.entries(S.c.tasks).forEach(([cid, c]) => { if (c.fromId === id && cid !== id) put('tasks/'+cid, Object.assign({}, c, patch)); });
     render(true);
   },
-  taskToWeek(el){ if (!S.c.tasks[el.dataset.id]) return; S.wkMonth = ym(today()); openSheet({type:'toWeeks', id:el.dataset.id}); },
+  taskToWeek(el){ const id = el.dataset.id; if (!S.c.tasks[id]) return;
+    const fut = weekCopies(id).map(([,c]) => taskWeek(c)).sort();
+    S.wkMonth = fut.length ? ym(fut[0]) : ym(today());
+    openSheet({type:'toWeeks', id}); },
+  wkMove(el){
+    const id = el.dataset.id; const ws = el.dataset.w; const t = S.c.tasks[id]; if (!t) return;
+    weekCopies(id).forEach(([cid]) => del('tasks/'+cid));
+    put('tasks/'+uid(), {text:t.text, cat:t.cat, scope:'week', week:ws, fromId:id, done:false, doneAt:null, createdAt:Date.now()});
+    toast('Spostato alla settimana del '+fmt(ws,{day:'numeric',month:'short'})+' ✓'); render(true);
+  },
   wkPick(el){
     const id = el.dataset.id; const ws = el.dataset.w; const t = S.c.tasks[id]; if (!t) return;
     const ex = Object.entries(S.c.tasks).find(([,c]) => c.scope === 'week' && c.fromId === id && taskWeek(c) === ws);

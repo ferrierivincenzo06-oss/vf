@@ -1617,7 +1617,7 @@ function sheetMeteAll(){
   let b = '<label class="lb">Titolo sotto “Mete”</label><input class="field" style="width:100%" id="metePeriod" value="'+esc(p.period || '')+'">';
   METE_GROUPS.forEach(g => { b += '<label class="lb" style="margin-top:14px">'+g+'</label><textarea class="field" id="meteTa'+g+'" style="min-height:170px">'+esc(lines(g))+'</textarea>'; });
   b += '<label class="lb" style="margin-top:14px">'+esc(p.characterTitle || 'Valori')+'</label><textarea class="field" id="meteTaVal" style="min-height:150px">'+esc((p.character || []).join('\n'))+'</textarea>';
-  b += '<div class="help">Una meta per riga. Per aggiungerne una scrivi una riga nuova, per toglierla cancella la riga. Le mete già spuntate restano spuntate se non cambi il testo.</div>';
+  b += '<div class="help">Una meta per riga. Per aggiungerne una scrivi una riga nuova, per toglierla cancella la riga. Se cambi il testo di una meta (senza spostarla di riga) restano la spunta, le voci “Vedi…” e le date.</div>';
   b += '<div class="btns"><button class="pill ghost" data-a="sheetClose">Annulla</button><button class="pill" data-a="meteAllSave">Salva</button></div>';
   return sheetFrame('Modifica mete', '', b);
 }
@@ -1899,11 +1899,14 @@ const A = {
     const old = page('mete').items || []; const used = new Set();
     const rows = t => String(t || '').split('\n').map(x => x.trim()).filter(Boolean);
     const items = [];
-    METE_GROUPS.forEach(g => rows($('meteTa'+g).value).forEach(text => {
-      const o = old.find(x => !used.has(x.id) && x.text === text && (x.group || 'Privata') === g) || old.find(x => !used.has(x.id) && x.text === text);
-      if (o) used.add(o.id);
-      items.push(Object.assign({}, o || {}, {id: o ? o.id : uid(), text, done: o ? !!o.done : false, group: g}));
-    }));
+    METE_GROUPS.forEach(g => {
+      const lines = rows($('meteTa'+g).value); const og = old.filter(x => (x.group || 'Privata') === g);
+      /* 1° giro: righe uguali a prima */
+      const match = lines.map(text => { const o = old.find(x => !used.has(x.id) && x.text === text && (x.group || 'Privata') === g) || old.find(x => !used.has(x.id) && x.text === text); if (o) used.add(o.id); return o; });
+      /* 2° giro: riga modificata = stessa meta di prima nella stessa posizione (tiene spunta, voci "Vedi…", date, dettagli) */
+      lines.forEach((text, i) => { if (match[i]) return; const o = og[i] && !used.has(og[i].id) && !lines.includes(og[i].text) ? og[i] : null; if (o){ used.add(o.id); match[i] = o; } });
+      lines.forEach((text, i) => { const o = match[i]; items.push(Object.assign({}, o || {}, {id: o ? o.id : uid(), text, done: o ? !!o.done : false, group: g})); });
+    });
     putPage('mete', {period: $('metePeriod').value.trim(), items, character: rows($('meteTaVal').value)});
     closeSheet(); toast('Mete salvate ✓'); render(true);
   },

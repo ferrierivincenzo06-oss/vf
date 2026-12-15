@@ -195,6 +195,7 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .wcnt span{font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap}
 .wcnt.ok .prog i{background:var(--mint)}
 .wcnt.ok span{color:#0E9F6E}
+.cprog{margin:-4px 14px 10px 64px}
 .wsec{margin-top:5px;font-size:12px;color:var(--muted);background:#F1F7F9;border-radius:8px;padding:3px 8px;display:inline-block}
 .wsec b{color:var(--ink)}
 .chk.hl{background:linear-gradient(135deg,#ECFDF5,#E0F7FA);border:1.5px solid #A7E9D3;border-radius:16px;padding:12px;margin:2px 0 10px}
@@ -964,6 +965,13 @@ function pjColor(t){ if (t.c) return t.c; let h = 0; String(t.text).split('').fo
 function pjNotes(ms){ const out = []; ms.forEach(m => { const n = m.k === 'start' ? (m.t.startNote || 'Inizio: '+m.t.text) : (m.t.endNote || 'Scadenza: '+m.t.text); if (!out.includes(n)) out.push(n); }); return out; }
 function meteDated(){ const out = []; (page('mete').items || []).forEach(x => { if (x.start || x.due) out.push(Object.assign({scope:'list'}, x)); (x.subs || []).forEach(y => { if (y.start || y.due) out.push(Object.assign({scope:'list'}, y)); }); }); return out; }
 function pjMarks(d){ const out = []; Object.values(S.c.tasks || {}).concat(meteDated()).forEach(t => { if (t.scope !== 'list' || t.done || t.noCal) return; if (t.start === d) out.push({t, k:'start'}); if (t.due === d) out.push({t, k:'end'}); }); return out; }
+/* barra di avanzamento di una sezione (cats[].prog = {item:'VOCE ROUTINE', tot:N, label?}): conta i giorni in cui la voce è spuntata */
+function catProgBar(pg){
+  const key = x => strip(String(x).toUpperCase()).trim(); const want = key(pg.item);
+  let c = 0; Object.keys(S.c.days || {}).forEach(d => { if (pg.from && d < pg.from) return; if (((S.c.days[d] || {}).done || []).some(x => key(x) === want || key(x).startsWith(want+' '))) c++; });
+  const p = Math.min(100, Math.round(c / pg.tot * 100)); const ok = c >= pg.tot;
+  return '<div class="cprog wcnt'+(ok ? ' ok' : '')+'"><div class="prog"><i style="width:'+p+'%"></i></div><span>'+c+' su '+pg.tot+' '+esc(pg.label || '')+(ok ? ' ✓' : '')+'</span></div>';
+}
 function catBlocks(list, scope){
   const rows = list.map(c => { const ts = tasksOf(scope, c.id); return {c, ts, open: ts.filter(t => !t.done).length}; });
   const pin = r => (r.c.id === 'studio') ? 1 : 0;
@@ -973,6 +981,7 @@ function catBlocks(list, scope){
     const key = scope+':'+c.id; const isOpen = !!S.openCat[key]; const col = catColor(c.id);
     const isSt = c.id === 'studio';
     let h = '<div class="cat'+(isOpen?' open':'')+(open?'':' zero')+(isSt?' has-go':'')+'"><button class="cat-h" data-a="catToggle" data-k="'+esc(key)+'"><span class="ring">'+ring(open/max, col, 38, open, '#E8F2F5')+'</span><span class="nm">'+esc(c.name)+(isSt ? '<span class="pin" title="Fissato in alto">'+I.pin+'</span>' : '')+'</span><span class="ct">'+(ts.length ? (ts.length-open)+'/'+ts.length : '')+'</span><span class="chev">'+I.chev+'</span></button>'+(isSt ? '<button class="stgo cat-go" data-a="goStudio" aria-label="Apri la sezione Studio">'+I.book+'Apri</button>' : '');
+    if (scope === 'list' && c.prog) h += catProgBar(c.prog);
     if (isOpen){
       h += '<div class="cat-b">';
       if (!ts.length) h += '<div class="help">Nessun impegno.</div>';

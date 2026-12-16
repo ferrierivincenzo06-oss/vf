@@ -1104,6 +1104,7 @@ function dispoHTML(p){
     h += '<div class="card dispo"><h3><span class="ej">'+esc(d.emoji || '')+'</span>'+(i+1)+'. '+esc(d.title)+'<span class="sub"><button class="mini" data-a="dispoEdit" data-id="'+d.id+'">Modifica</button></span></h3>' +
       (d.track ? '<div class="dmn"><button class="ibtn" data-a="dpPrev" data-id="'+d.id+'" aria-label="Mese precedente">'+I.left+'</button><span>'+esc(mlab)+'</span><button class="ibtn" data-a="dpNext" data-id="'+d.id+'" aria-label="Mese successivo">'+I.right+'</button></div><div class="dmb">'+(m !== cur ? '<button class="mini" data-a="dpNow" data-id="'+d.id+'">↩ Mese attuale</button>' : '<span></span>')+'<button class="mini" data-a="dpChart" data-id="'+d.id+'">📈 Visualizza grafico</button></div>' : '') +
       '<div class="df"><div class="dl">💰 Cifra '+esc(mlab)+'</div><div class="dv">'+cif+(d.upd ? '<div class="du">aggiornata il '+esc(fmt(d.upd, {day:'numeric', month:'long'}))+'</div>' : '')+'</div></div>' +
+      '<div class="dmb" style="justify-content:flex-end;margin:2px 0 6px"><button class="mini" data-a="dpLog" data-id="'+d.id+'" data-m="'+m+'">🧾 Vedi i cambi del mese</button></div>' +
       row('🎯 Uso', d.uso) + row('📍 Dove si trova', d.dove) + row('📥 Da dove arrivano', d.fonte) + '</div>';
   });
   return h;
@@ -1202,6 +1203,19 @@ function sheetToWeeks(id){
   b += '</div><div class="help">'+(hasFut ? 'In verde la settimana in cui l’hai messo. Su un’altra settimana: “⇄ Sposta qui” lo cambia di settimana, “+ Anche qui” lo aggiunge anche lì. Tocca il verde per toglierlo.' : 'Tocca la settimana (o le settimane) in cui vuoi l’impegno. Con le frecce cambi mese.')+' In Personali/Progetti l’impegno resta.</div>';
   b += '<div class="btns"><button class="pill" data-a="sheetClose">Fatto</button></div>';
   return sheetFrame('Aggiungi alle settimane', esc(t.text), b);
+}
+function sheetDpLog(id){
+  const d = (page('soldi').dispo || []).find(x => x.id === id); if (!d) return '';
+  const m = S.dpLogM || ym(today());
+  const mlab = fmt(m+'-01', {month:'long', year:'numeric'});
+  const rows = (d.log || []).filter(x => x.m === m).slice().sort((a,b) => b.t.localeCompare(a.t));
+  const eur = v => v == null ? '—' : eurTxt(v);
+  let b = '<div class="card"><div class="cal-h" style="padding:0 0 8px"><h2 style="font-size:17px">'+esc(cap(mlab))+'</h2>'+(m !== ym(today()) ? '<button class="today-b" data-a="dpLogNow">Oggi</button>' : '')+'<button class="ibtn" data-a="dpLogPrev" aria-label="Mese precedente">'+I.left+'</button><button class="ibtn" data-a="dpLogNext" aria-label="Mese successivo">'+I.right+'</button></div>';
+  if (!rows.length) b += '<div class="empty" style="padding:10px 4px">Nessun cambio registrato in questo mese.</div>';
+  rows.forEach(x => { const dt = new Date(x.t);
+    b += '<div class="dp" style="align-items:flex-start;padding:7px 0;border-top:1px solid #EEF5F7"><span><b>'+esc(cap(dt.toLocaleDateString('it-IT',{weekday:'short', day:'numeric', month:'short'})))+'</b> · '+esc(dt.toLocaleTimeString('it-IT',{hour:'2-digit', minute:'2-digit'}))+(x.part ? '<br><span class="muted">'+esc(x.part)+'</span>' : '')+'</span><span style="text-align:right">'+esc(eur(x.prev))+' → <b>'+esc(eur(x.val))+'</b></span></div>'; });
+  b += '</div><div class="help">Qui vedi ogni volta che hai cambiato una cifra di questa voce, mese per mese. Il registro parte dal 17 dicembre 2026.</div>';
+  return sheetFrame('Cambi cifre · '+(d.title || ''), (d.emoji || '')+' '+rows.length+(rows.length === 1 ? ' cambio' : ' cambi'), b);
 }
 function sheetMeteSubs(id){
   const it = (page('mete').items || []).find(x => x.id === id); if (!it || !it.subs) return '';
@@ -1517,6 +1531,7 @@ function renderSheet(force){
   else if (s.type === 'routine') html = sheetRoutine(s);
   else if (s.type === 'soldiEdit') html = sheetSoldi();
   else if (s.type === 'dispo') html = sheetDispo(s.id);
+  else if (s.type === 'dpLog') html = sheetDpLog(s.id);
   else if (s.type === 'dpChart') html = sheetDpChart(s.id);
   else if (s.type === 'task') html = sheetTask(s.id);
   else if (s.type === 'cat') html = sheetCat(s.id);
@@ -1952,6 +1967,10 @@ const A = {
   dpNext(el){ S.dpMonth = S.dpMonth || {}; const id = el.dataset.id; const [y, mm] = (S.dpMonth[id] || ym(today())).split('-').map(Number); S.dpMonth[id] = ym(ymd(new Date(y, mm, 1))); render(true); },
   dpNow(el){ if (S.dpMonth) delete S.dpMonth[el.dataset.id]; render(true); },
   dpChart(el){ openSheet({type:'dpChart', id:el.dataset.id}); },
+  dpLog(el){ S.dpLogM = el.dataset.m || ym(today()); openSheet({type:'dpLog', id:el.dataset.id}); },
+  dpLogPrev(){ const [y,m] = (S.dpLogM || ym(today())).split('-').map(Number); S.dpLogM = ym(ymd(new Date(y, m-2, 1))); render(true); },
+  dpLogNext(){ const [y,m] = (S.dpLogM || ym(today())).split('-').map(Number); S.dpLogM = ym(ymd(new Date(y, m, 1))); render(true); },
+  dpLogNow(){ S.dpLogM = ym(today()); render(true); },
   dispoEdit(el){ openSheet({type:'dispo', id:el.dataset.id}); },
   dispoSave(el){
     const id = el.dataset.id;
@@ -2190,6 +2209,10 @@ document.addEventListener('change', ev => {
   const list = (page('soldi').dispo || []).map(d => {
     if (d.id !== id) return d;
     const n = Object.assign({}, d, {upd: today()});
+    /* registro dei cambi: giorno e ora, mese a cui si riferisce, voce, valore prima e dopo */
+    { const mm = t.dataset.m || ym(today()); const pi = (part != null && part !== '') ? +part : null;
+      const prev = d.track ? (d.parts ? trackVals(d, mm)[pi] : trackVals(d, mm)) : (pi != null && d.parts ? (d.parts[pi] || {}).val : d.cifra);
+      n.log = (d.log || []).concat([{t: new Date().toISOString(), m: mm, part: pi != null && d.parts ? (d.parts[pi] || {}).label : null, prev: (prev === '' || prev == null) ? null : +prev, val}]); }
     if (d.track){ const m = t.dataset.m || ym(today()); const hist = Object.assign({}, d.hist); if (d.parts){ const arr = trackVals(d, m); arr[+part] = val; hist[m] = arr; } else hist[m] = val; n.hist = hist; }
     else if (part != null && part !== '' && d.parts) n.parts = d.parts.map((x, i) => i === +part ? Object.assign({}, x, {val}) : x);
     else n.cifra = val == null ? '' : String(val);

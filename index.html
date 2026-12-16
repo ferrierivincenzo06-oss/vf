@@ -314,6 +314,7 @@ body.tdrag *{cursor:grabbing!important}
 .st-pdr span:last-child{flex:1;color:#3E5661}
 .st-pdn{color:var(--muted);margin-bottom:4px}
 .st-pdx{margin:4px 0 2px}
+.st-mdx{margin-left:14px}
 .st-pdx .st-nt{font-weight:700;margin-bottom:4px}
 .st-pdx .st-nb{margin:0 0 4px 2px}
 .st-vp{display:inline-block;margin-top:2px;font-size:12px;font-weight:700;color:var(--violet);padding:2px 0}
@@ -1434,7 +1435,13 @@ function renderStMetodo(){
   let h = '';
   if (M.intro) h += '<div class="card"><h3>🧭 Il mio metodo</h3><div class="rt"><div>'+esc(M.intro)+'</div></div></div>';
   (M.sezioni || []).forEach(sz => {
-    h += '<div class="card"><h3>'+(sz.emoji ? esc(sz.emoji)+' ' : '')+esc(sz.titolo || '')+'</h3><div class="rt">'+(sz.voci || []).map(v => '<div class="b">'+esc(v).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')+'</div>').join('')+'</div></div>';
+    h += '<div class="card"><h3>'+(sz.emoji ? esc(sz.emoji)+' ' : '')+esc(sz.titolo || '')+'</h3><div class="rt">'+(sz.voci || []).map((v, k) => {
+      const md = x => esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+      if (typeof v === 'string') return '<div class="b">'+md(v)+'</div>';
+      /* voce con dettagli che si aprono: {testo, label, dettagli:[...]} */
+      const key = (sz.titolo || '')+'|'+k; const op = (S.metOpen || {})[key];
+      return '<div class="b">'+md(v.testo || '')+' <span class="st-vp" data-a="metTog" data-k="'+esc(key)+'">'+esc(op ? 'Chiudi ▴' : (v.label || 'Vedi esempio')+' ▾')+'</span></div>'+(op ? (v.dettagli || []).map(x => '<div class="b st-mdx">'+md(x)+'</div>').join('') : '');
+    }).join('')+'</div></div>';
   });
   if (!h) h = '<div class="card"><div class="empty">Il metodo non è ancora arrivato. Controlla la connessione e riapri VF.</div></div>';
   return h;
@@ -1779,6 +1786,7 @@ const A = {
   stPrev(){ S.stDate = addDays(S.stDate || today(), -1); S.stLez = false; render(true); },
   stNext(){ S.stDate = addDays(S.stDate || today(), 1); S.stLez = false; render(true); },
   stToday(){ S.stDate = today(); S.stLez = false; render(true); },
+  metTog(el){ S.metOpen = S.metOpen || {}; S.metOpen[el.dataset.k] = !S.metOpen[el.dataset.k]; render(true); },
   stPdTog(el){ S.stPdOpen = S.stPdOpen || {}; S.stPdOpen[el.dataset.d] = !S.stPdOpen[el.dataset.d]; render(true); },
   stOpen(el){ S.stDate = el.dataset.d; S.stTab = 'oggi'; S.stLez = false; render(true); const m = $('main'); if (m) m.scrollTop = 0; },
   stChk(el){ stToggle(+el.dataset.i); },

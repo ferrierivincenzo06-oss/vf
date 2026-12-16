@@ -170,6 +170,22 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 /* sidebar */
 .side{position:fixed;z-index:40;top:0;bottom:0;left:0;width:min(90vw,390px);background:var(--bg);box-shadow:8px 0 40px rgba(10,60,80,.18);transform:translateX(-105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;padding-top:var(--st)}
 .side.open{transform:none}
+.rside{position:fixed;z-index:46;top:0;bottom:0;right:0;width:min(90vw,390px);background:var(--bg);box-shadow:-8px 0 40px rgba(10,60,80,.18);transform:translateX(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;padding-top:var(--st)}
+.rside.open{transform:none}
+.rscrim{z-index:45}
+@media (min-width:900px){ .rscrim{display:block} }
+.wbox{border:2px solid var(--mint);border-radius:16px;padding:6px 8px;margin:0 0 10px}
+.wbox .chk{border-bottom-color:transparent}
+.wbox-allenamento{border-color:#111;display:flex;gap:8px;align-items:stretch}
+.wbox-allenamento .wbl{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:800;letter-spacing:2px;color:#111;text-align:center;padding:4px 0}
+.wbox-allenamento .wbi{flex:1;min-width:0}
+.ess-r{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #EEF5F7}
+.ess-r:first-of-type{border-top:0}
+.ess-r .nm{flex:1;font-weight:600}
+.ess-r{flex-wrap:wrap}
+.ess-r .act{font-size:11.5px;white-space:nowrap;margin-left:auto}
+.ess-sub{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:10px 0 2px}
+.ess-note .ess-sub{margin-top:8px}
 .scrim{position:fixed;inset:0;background:rgba(10,40,55,.28);z-index:35;opacity:0;pointer-events:none;transition:opacity .25s}
 .scrim.show{opacity:1;pointer-events:auto}
 @media (min-width:980px){
@@ -537,6 +553,7 @@ select.field{width:100%;appearance:none}
   <header class="top">
     <button class="ibtn" id="leftBtn" data-a="left" aria-label="Menu"></button>
     <div class="logo">VF</div>
+    <button class="ibtn" id="noteBtn" data-a="notesPanel" aria-label="Altre note"></button>
     <button class="ibtn" id="setBtn" data-a="settings" aria-label="Impostazioni"></button>
   </header>
   <div class="body">
@@ -545,6 +562,8 @@ select.field{width:100%;appearance:none}
   </div>
 </div>
 <div class="scrim" id="scrim" data-a="closeSide"></div>
+<div class="scrim rscrim" id="rscrim" data-a="notesClose"></div>
+<aside class="rside" id="rside"><div class="side-in" id="rsideIn"></div></aside>
 <nav class="bnav" id="bnav"><div class="bnav-in" id="bnavIn"></div></nav>
 <button class="handle" id="handle" data-a="toggleBottom"></button>
 <div id="mete"></div>
@@ -571,6 +590,7 @@ const I = {
   target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
   money:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12.5" rx="3.5"/><circle cx="12" cy="12.25" r="2.8"/><path d="M6 9.5v.01M18 15v.01"/></svg>',
   body:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 8v8M17.5 8v8M3.5 10v4M20.5 10v4M6.5 12h11"/></svg>',
+  bag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12.5H6z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>',
   notes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M9 12.5h6M9 16h4"/></svg>',
   folder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>',
   pin:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.6 2.6a1 1 0 0 1 1.4 0l4.4 4.4a1 1 0 0 1 0 1.4l-1.2 1.2a1 1 0 0 1-1 .25l-3.5 3.5.3 3.6a1 1 0 0 1-.3.8l-1 1a1 1 0 0 1-1.4 0l-3.3-3.3-4.6 4.6a.9.9 0 1 1-1.3-1.3l4.6-4.6-3.3-3.3a1 1 0 0 1 0-1.4l1-1a1 1 0 0 1 .8-.3l3.6.3 3.5-3.5a1 1 0 0 1 .25-1z"/></svg>',
@@ -746,11 +766,13 @@ function visibleItems(list, ws){
     if (sd){ since = sd[1]; raw = raw.replace(sd[0], '').trim(); }
     let su = null, hl = false; const sm = raw.match(/\s*\[su\s+(\d+)\]/i); if (sm){ su = +sm[1]; raw = raw.replace(sm[0], '').trim(); }
     const em = raw.match(/\s*\[evidenza\]/i); if (em){ hl = true; raw = raw.replace(em[0], '').trim(); }
+    let box = null; const bm = raw.match(/\s*\[riquadro\s+([a-z]+)\]/i); if (bm){ box = bm[1].toLowerCase(); raw = raw.replace(bm[0], '').trim(); }
+    let vsp = false; const vm = raw.match(/\s*\[vedi spesa\]/i); if (vm){ vsp = true; raw = raw.replace(vm[0], '').trim(); }
     let cnt = null; const cm = raw.match(/\s*\[conta\s+([^\]]+)\]/i);
     if (cm){ const cx = cm[1].trim().match(/^(.*?)(?:\s+x(\d+))?$/i); cnt = {item: cx[1].trim(), items: cx[1].split('|').map(x => x.trim()).filter(Boolean), mult: +(cx[2] || 1), su}; raw = raw.replace(cm[0], '').trim(); }
     const m2 = raw.match(/\s*\[alterna(?:\s+([AB]))?\]\s*$/i);
-    if (!m2) return {text: raw, alt: false, idx, until, since, cnt, hl};
-    return {text: raw.replace(m2[0], '').trim(), alt: true, on: (m2[1] || 'A').toUpperCase(), idx, until, since, cnt, hl};
+    if (!m2) return {text: raw, alt: false, idx, until, since, cnt, hl, box, vsp};
+    return {text: raw.replace(m2[0], '').trim(), alt: true, on: (m2[1] || 'A').toUpperCase(), idx, until, since, cnt, hl, box, vsp};
   }).filter(x => (!x.alt || x.on === p) && !(x.until && ws > x.until) && !(x.since && addDays(ws, 6) < x.since));
 }
 /* impegni fissi "ALMENO N ..." con [conta VOCE ROUTINE (xM)]: conta i giorni della settimana in cui la voce è spuntata.
@@ -822,6 +844,9 @@ function render(force){
   document.body.classList.toggle('bshow', S.bottom);
   $('leftBtn').innerHTML = S.view === 'tempo' ? I.menu : I.back;
   $('leftBtn').classList.toggle('on', S.view === 'tempo' && S.side);
+  $('noteBtn').innerHTML = I.plus; $('noteBtn').classList.toggle('on', !!S.notesP);
+  $('rside').classList.toggle('open', !!S.notesP); $('rscrim').classList.toggle('show', !!S.notesP);
+  if (S.notesP){ const rh = renderNotesPanel(); if (rh !== S.lastRS && (force || !isTyping($('rsideIn')))){ $('rsideIn').innerHTML = rh; S.lastRS = rh; } }
   $('setBtn').innerHTML = I.dots + (S.status === 'ok' ? '<span class="badge'+((needsBackup() || needsCleanup() || needsMoney()) ? ' warn' : '')+'"></span>' : '');
   const showSide = S.view === 'tempo' && S.side;
   $('side').classList.toggle('open', showSide);
@@ -844,7 +869,7 @@ function render(force){
   renderSheet(force);
 }
 function renderBottom(){
-  const items = [['tempo','cal','Tempo'],['mete','target','Mete'],['studio','book','Studio'],['soldi','money','Soldi'],['fisico','body','Fisico'],['note','notes','Note']];
+  const items = [['tempo','cal','Tempo'],['mete','target','Mete'],['studio','book','Studio'],['soldi','money','Soldi'],['fisico','body','Fisico'],['essenziali','bag','Essenziali']];
   $('bnavIn').innerHTML = items.map(([k,ic,l]) => '<button class="'+((k === 'mete' ? S.mete : (S.view === k && !S.mete)) ? 'on' : '')+'" data-a="nav" data-v="'+k+'">'+I[ic]+l+'</button>').join('');
 }
 function renderMain(){
@@ -858,6 +883,7 @@ function renderMain(){
   if (S.view === 'soldi') return pre + renderSoldi();
   if (S.view === 'fisico') return pre + renderFisico();
   if (S.view === 'note') return pre + renderNotes();
+  if (S.view === 'essenziali') return pre + renderEssenziali();
   return '';
 }
 
@@ -902,7 +928,21 @@ function renderCalendar(){
 }
 
 /* ---------- sidebar ---------- */
+function renderSpesa(){
+  let h = '<div class="side-top"><button class="mini" data-a="spesaClose">← Torna</button><b style="flex:1;text-align:center;font-size:17px">🛒 Spesa</b><button class="ibtn" data-a="closeSide" aria-label="Chiudi">'+I.x+'</button></div><div class="side-body">';
+  h += '<div class="row-btns" style="margin-bottom:12px"><button class="pill ghost" data-a="spesaClean">🧹 Pulisci fatti</button></div>';
+  [['spesa','🛒 Supermercato','Aggiungi al supermercato…'],['comprare','📦 Cose da comprare','Aggiungi cose da comprare…']].forEach(([cid, tit, ph]) => {
+    const ts = tasksOf('list', cid);
+    h += '<div class="card"><h3>'+tit+'<span class="sub">'+ts.filter(t => !t.done).length+'</span></h3>';
+    if (!ts.length) h += '<div class="help">Niente da comprare.</div>';
+    ts.forEach(t => { h += chkRow(t.done, 'data-a="taskChk" data-id="'+t.id+'"', t.text, '<button class="x" data-a="taskEdit" data-id="'+t.id+'" aria-label="Modifica">'+I.dots+'</button>'); });
+    h += '<form class="add" data-f="taskAdd" data-cat="'+cid+'" data-scope="list"><input name="t" placeholder="'+ph+'" autocomplete="off" data-focus="spesa-'+cid+'"><button aria-label="Aggiungi">'+I.plus+'</button></form></div>';
+  });
+  h += '<div class="help">Le voci arrivano da Fisico → Alimentazione e da Essenziali, oppure le aggiungi qui. “Cose da comprare” è la stessa lista di Personali.</div>';
+  return h + '</div>';
+}
 function renderSide(){
+  if (S.spesa) return renderSpesa();
   const tabs = [['week','Settimana'],['pers','Personali'],['proj','Progetti']];
   let h = '<div class="side-top"><div class="tabs">'+tabs.map(([k,l]) => '<button class="'+(S.tab===k?'on':'')+'" data-a="tab" data-t="'+k+'">'+l+'</button>').join('')+'</div><button class="ibtn" data-a="closeSide" aria-label="Chiudi">'+I.x+'</button></div><div class="side-body">';
   if (S.tab === 'week') h += renderWeek();
@@ -922,7 +962,14 @@ function renderWeek(){
   const lbl = diff === 0 ? 'Questa settimana' : diff === 1 ? 'Settimana prossima' : diff === -1 ? 'Settimana scorsa' : diff > 0 ? 'Tra '+diff+' settimane' : (-diff)+' settimane fa';
   let h = '<div class="card"><div class="wnav"><button class="ibtn" data-a="weekPrev" aria-label="Settimana precedente">'+I.left+'</button><div class="wnav-t"><b>'+fmt(ws,{day:'numeric',month:'short'})+' – '+fmt(end,{day:'numeric',month:'short'})+'</b><span>'+lbl+'</span></div><button class="ibtn" data-a="weekNext" aria-label="Settimana successiva">'+I.right+'</button></div>' + (isCur ? '' : '<div style="text-align:center;margin:-2px 0 8px"><button class="mini" data-a="weekToday">↩ Torna a questa settimana</button></div>') + progress(dn,total)+'</div>';
   h += '<div class="sec-t">Impegni fissi della settimana</div><div class="card">';
-  fixedV.forEach((it,i) => { h += chkRow(done.has('fix|'+it.text), 'data-a="weekChk" data-k="fix" data-i="'+i+'"', it.text, (it.alt ? '<span class="alt">ogni 2 sett.</span>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button>', '', it.hl ? 'hl' : '', weekCountBar(weekCount(it, ws))); });
+  /* righe con lo stesso [riquadro X] una dopo l'altra stanno in un riquadro unico (alimentazione = verde, allenamento = nero con scritta verticale) */
+  let openBox = null;
+  const closeBox = () => { if (openBox){ h += openBox === 'allenamento' ? '</div></div>' : '</div>'; openBox = null; } };
+  fixedV.forEach((it,i) => {
+    if (it.box !== openBox){ closeBox(); if (it.box){ openBox = it.box; h += it.box === 'allenamento' ? '<div class="wbox wbox-allenamento"><div class="wbl">ALLENAMENTO</div><div class="wbi">' : '<div class="wbox wbox-'+esc(it.box)+'">'; } }
+    h += chkRow(done.has('fix|'+it.text), 'data-a="weekChk" data-k="fix" data-i="'+i+'"', it.text, (it.alt ? '<span class="alt">ogni 2 sett.</span>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button>', '', it.hl ? 'hl' : '', weekCountBar(weekCount(it, ws)) + (it.vsp ? '<div><button class="act wk on" style="margin-top:6px" data-a="spesaOpen">🛒 Vedi spesa</button></div>' : ''));
+  });
+  closeBox();
   if (w.fixed.length && !fixedV.length) h += '<div class="help">Questa settimana nessun impegno fisso.</div>';
   if (!w.fixed.length) h += '<div class="help">Nessun impegno fisso. Aggiungilo qui sotto.</div>';
   h += '<form class="add" data-f="fixedAdd"><input name="t" placeholder="Aggiungi impegno fisso…" autocomplete="off" data-focus="fixedAdd"><button aria-label="Aggiungi impegno fisso">'+I.plus+'</button></form></div>';
@@ -1164,9 +1211,9 @@ function renderAlimentazione(p){
   if (p.pranzo && !p.plans) h += '<div class="sec-t">🍱 Pranzo</div><div class="card"><div class="rt" style="margin-bottom:10px">'+esc(p.pranzo)+'</div><button class="bigb" data-a="prepOpen"><span>Vedi preparazione della domenica</span>'+I.right+'</button></div>';
   const list = p.shopping || []; const sel = S.shopSel || (S.shopSel = new Set());
   if (list.length){
-    h += '<div class="sec-t">🛒 Spesa della settimana</div><div class="card shop"><h3>Lista<span class="sub"><button class="mini" data-a="shopAll">'+(sel.size === list.length ? 'Deseleziona tutti' : 'Seleziona tutti')+'</button></span></h3>';
-    list.forEach(x => { h += chkRow(sel.has(x.id), 'data-a="shopSel" data-id="'+x.id+'"', x.text, x.qty ? '<span class="q">'+esc(x.qty)+'</span>' : ''); });
-    h += '<div class="btns"><button class="pill" style="flex:1;padding:12px'+(sel.size ? '' : ';opacity:.5')+'" data-a="shopAdd">Aggiungi a Spesa'+(sel.size ? ' ('+sel.size+')' : '')+'</button></div><div class="help">Le voci scelte vanno in Personali → Spesa.</div></div>';
+    h += '<div class="sec-t">🛒 Spesa della settimana</div><div class="card shop"><h3>Lista</h3>';
+    list.forEach(x => { const text = x.qty ? x.text+' – '+x.qty : x.text; h += '<div class="ess-r"><span class="nm">'+esc(x.text)+(x.qty ? ' <span class="q">'+esc(x.qty)+'</span>' : '')+'</span><button class="act wk" data-a="essAdd" data-t="'+esc(text)+'" data-d="spesa">+ Aggiungi a spesa (supermercato)</button></div>'; });
+    h += '<div class="help">Le voci vanno nella lista Spesa → Supermercato (barra laterale → Settimana → Vedi spesa).</div></div>';
   }
   (p.blocks || []).forEach(b => { h += '<div class="card"><h3>'+esc(b.title)+'</h3>' + (b.rows || []).map(r => '<div class="kv"><div class="k">'+esc(r[0])+'</div><div class="v">'+esc(r[1])+'</div></div>').join('') + '</div>'; });
   return h;
@@ -1233,6 +1280,33 @@ function sheetMeteDet(id){
   b += '<div class="card"><table class="ttab"><tr>'+(d.cols || []).map(c => '<th>'+esc(c)+'</th>').join('')+'</tr>' + (d.rows || []).map(r => '<tr'+(r.hl ? ' class="hl"' : '')+'>'+(r.c || r).map(c => '<td>'+esc(c)+'</td>').join('')+'</tr>').join('') + '</table></div>';
   if (d.note) b += '<div class="help">'+esc(d.note)+'</div>';
   return sheetFrame(esc(d.title || 'Dettagli'), '', b);
+}
+const ESS_DEF = {
+  accessori:['Telefono','Computer','AirPods','Caricabatterie','Power bank','Occhiali','Lenti a contatto','Portafoglio','Diffusore'].map(t => ({t, d:'comprare'})),
+  capelli:[{t:'Phon con diffusore',d:'comprare'},{t:'Prodotto capelli',d:'comprare'},{t:'Gel',d:'spesa'},{t:'Lacca',d:'spesa'},{t:'Shampoo ricci',d:'spesa'},{t:'Balsamo ricci',d:'spesa'}],
+  corpo:[{t:'Deodorante',d:'spesa'},{t:'Crema schiena',d:'spesa'},{t:'Bagnoschiuma',d:'spesa'},{t:'Profumo',d:'comprare'},{t:'Rasoio',d:'comprare'},{t:'Lamette',d:'spesa'},{t:'Schiuma da barba',d:'spesa'},{t:'Dopobarba',d:'spesa'},{t:'Dentifricio',d:'spesa'},{t:'Spazzolino',d:'spesa'},{t:'Filo interdentale',d:'spesa'},{t:'Bite denti notte',d:'comprare'},{t:'Cerotti mouth tape',d:'comprare'},{t:'Cotton fioc',d:'spesa'}],
+  note:[{t:'Ogni 2 settimane',v:['Taglio capelli','Peli intimo e ascelle']},{t:'Ogni 6 mesi',v:['Pulizia denti','Peli gambe']},{t:'Quando serve',v:['Ceretta petto e addome','Sbiancamento denti in giornata']}]
+};
+function essRow(x){
+  return '<div class="ess-r"><span class="nm">'+esc(x.t)+'</span><button class="act wk" data-a="essAdd" data-t="'+esc(x.t)+'" data-d="'+x.d+'">+ Aggiungi a spesa ('+(x.d === 'spesa' ? 'supermercato' : 'cose da comprare')+')</button></div>';
+}
+function renderEssenziali(){
+  const E = Object.assign({}, ESS_DEF, page('essenziali'));
+  let h = '<div class="page-h"><h1>Essenziali</h1></div>';
+  h += '<div class="card"><h3>📱 Accessori</h3>'+E.accessori.map(essRow).join('')+'</div>';
+  h += '<div class="card"><h3>🌟 Cura di me</h3><div class="ess-sub">Capelli</div>'+E.capelli.map(essRow).join('')+'<div class="ess-sub">Corpo</div>'+E.corpo.map(essRow).join('');
+  h += '<button class="bigb" style="margin-top:10px" data-a="essNote"><span>📝 '+(S.essNote ? 'Chiudi altre note' : 'Apri altre note')+'</span>'+(S.essNote ? I.up : I.chev)+'</button>';
+  if (S.essNote) h += '<div class="ess-note">'+E.note.map(g => '<div class="ess-sub">'+esc(g.t)+'</div>'+g.v.map(v => '<div class="st-li">'+esc(v)+'</div>').join('')).join('')+'</div>';
+  h += '</div><div class="help">Tocca “+ Aggiungi a spesa” e la voce va nella lista Spesa (barra laterale → Settimana → Vedi spesa).</div>';
+  return h;
+}
+function renderNotesPanel(){
+  const notes = Object.entries(S.c.notes || {}).map(([id,n]) => Object.assign({id}, n)).sort((a,b) => (b.updatedAt||0) - (a.updatedAt||0));
+  let h = '<div class="side-top"><b style="flex:1;font-size:18px;padding-left:6px">📝 Altre note</b><button class="ibtn" data-a="notesClose" aria-label="Chiudi">'+I.x+'</button></div><div class="side-body">';
+  h += '<button class="pill" style="width:100%;padding:13px;margin-bottom:12px" data-a="noteNew">+ Aggiungi nota</button>';
+  if (!notes.length) h += '<div class="empty">Ancora nessuna nota.</div>';
+  notes.forEach(n => { h += '<button class="note-i" data-a="noteOpen" data-id="'+n.id+'"><b>'+esc(n.title || 'Senza titolo')+'</b><span>'+esc((n.body||'').slice(0,160))+'</span></button>'; });
+  return h + '</div>';
 }
 function renderNotes(){
   const folders = cfg().noteFolders || [];
@@ -1793,7 +1867,23 @@ function cleanDone(){
 }
 const A = {
   left(){ if (S.view === 'tempo'){ S.side = !S.side; } else { S.view = 'tempo'; S.editPage = null; } render(true); },
-  closeSide(){ S.side = false; render(true); },
+  closeSide(){ S.side = false; S.spesa = false; render(true); },
+  spesaOpen(){ S.spesa = true; S.sideTop = true; render(true); },
+  spesaClose(){ S.spesa = false; S.sideTop = true; render(true); },
+  spesaClean(){
+    const ids = Object.entries(S.c.tasks).filter(([,t]) => t.done && (t.cat === 'spesa' || t.cat === 'comprare')).map(([id]) => id);
+    if (!ids.length){ toast('Niente da pulire ✓'); return; }
+    confirmBox('Pulisci fatti', 'Tolgo '+ids.length+(ids.length === 1 ? ' voce già comprata' : ' voci già comprate')+' dalla spesa. Vuoi continuare?', 'Pulisci', () => { ids.forEach(id => del('tasks/'+id)); toast('Fatto: '+ids.length+' voci tolte ✓'); });
+  },
+  essAdd(el){
+    const text = el.dataset.t; const cat = el.dataset.d === 'comprare' ? 'comprare' : 'spesa';
+    if (Object.values(S.c.tasks).some(t => t.cat === cat && !t.done && String(t.text).toLowerCase() === text.toLowerCase())){ toast('C’è già nella spesa'); return; }
+    put('tasks/'+uid(), {text, cat, scope:'list', done:false, doneAt:null, createdAt:Date.now()});
+    toast('Aggiunto a '+(cat === 'spesa' ? 'Supermercato' : 'Cose da comprare')+' ✓'); render(true);
+  },
+  essNote(){ S.essNote = !S.essNote; render(true); },
+  notesPanel(){ S.notesP = !S.notesP; render(true); },
+  notesClose(){ S.notesP = false; render(true); },
   toggleBottom(){ S.bottom = !S.bottom; render(true); },
   nav(el){ const v = el.dataset.v; if (v === 'mete'){ S.mete = true; S.meteAnim = true; } else { S.mete = false; S.view = v; S.editPage = null; S.folder = v === 'note' ? S.folder : null; } if (v !== 'tempo') S.side = false; render(true); },
   closeMete(){ S.mete = false; render(true); },
@@ -2229,7 +2319,7 @@ document.addEventListener('change', ev => {
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.classList && ev.target.classList.contains('rin')){ ev.preventDefault(); ev.target.blur(); } });
 document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.classList && ev.target.classList.contains('cin')){ ev.preventDefault(); ev.target.blur(); } });
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape'){ if (S.sheet) A.sheetClose(); else if (S.mete) A.closeMete(); else if (S.side) A.closeSide(); } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape'){ if (S.sheet) A.sheetClose(); else if (S.mete) A.closeMete(); else if (S.notesP) A.notesClose(); else if (S.side) A.closeSide(); } });
 
 /* ---------- day change & resize ---------- */
 let lastDay = today();

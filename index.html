@@ -335,6 +335,7 @@ body.tdrag *{cursor:grabbing!important}
 .st-t th,.st-t td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 .st-t th{background:var(--soft);font-weight:800}
 .st-seg button{font-size:12.5px;padding:9px 2px}
+.st-met{margin:0 0 12px}
 .seg.st-seg{position:sticky;top:-4px;z-index:6;box-shadow:0 0 0 8px var(--bg),0 4px 14px rgba(14,80,110,.12)} /* Studio: le schede Oggi/Piano/Esami/Metodo restano in alto mentre scorri */
 /* bottom nav */
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:6px 6px calc(6px + var(--sb));display:flex;justify-content:center;transform:translateY(120%);transition:transform .28s cubic-bezier(.2,.8,.2,1);pointer-events:none}
@@ -1239,7 +1240,7 @@ function renderNotes(){
 }
 
 /* ---------- studio ---------- */
-const ST_COL = {'Analisi 1':'#EF4444','Topografia':'#2563EB','Meccanica razionale':'#16A34A','Chimica':'#EAB308','Chimica 1':'#EAB308','Fisica 2':'#F97316','Scienza delle costruzioni':'#DB2777','Efficienza energetica e termofisica dell’edificio':'#65A30D','Laboratorio di disegno digitale':'#4F46E5','Analisi 2':'#8B5CF6','Scienza e tecnologia dei materiali':'#A16207','Idraulica':'#0E7490','Ripasso':'#38BDF8','Recupero':'#7A8D96','Margine':'#7A8D96','Report':'#14C2A8'};
+const ST_COL = {'Analisi 1':'#EF4444','Topografia':'#2563EB','Meccanica razionale':'#16A34A','Chimica':'#EAB308','Chimica 1':'#EAB308','Fisica 2':'#F97316','Scienza delle costruzioni':'#DB2777','Efficienza energetica e termofisica dell’edificio':'#65A30D','Laboratorio di disegno digitale':'#4F46E5','Analisi 2':'#8B5CF6','Scienza e tecnologia dei materiali':'#A16207','Idraulica':'#0E7490','Ripasso':'#38BDF8','Recupero':'#7A8D96','Margine':'#7A8D96','Bonus':'#7C3AED','Report':'#14C2A8'};
 const ST_MAT = ['Topografia','Meccanica razionale','Chimica'];
 const stPiano = () => (S.c.studio || {}).piano || {};
 const stLeg = () => (S.c.studio || {}).legenda || {};
@@ -1360,6 +1361,7 @@ function renderStOggi(){
     h += '<div class="st-b'+(b.done?' done':'')+'"><button class="box" data-a="stChk" data-i="'+(b._i != null ? b._i : i)+'" data-r="'+(b._i != null ? 1 : 0)+'" aria-label="Spunta">'+I.check+'</button><div class="st-bc"><div class="st-bt"><span class="tm">'+esc(b.inizio)+'–'+esc(b.fine)+'</span>'+stTag(b.materia)+(b.tipo === 'esercizi' ? '<span class="st-k">esercizi</span>' : b.tipo === 'teoria' ? '<span class="st-k">teoria</span>' : '')+'</div><div class="st-cosa">'+esc(b.cosa)+'</div>'+(come ? '<div class="st-come"><b>Come:</b> '+esc(come)+'</div>' : '')+(str ? '<div class="st-str">'+esc(str)+'</div>' : '')+'</div></div>';
   });
   h += '</div>';
+  h += '<button class="bigb st-met" data-a="stTab" data-t="metodo"><span>🧭 Vedi metodo</span>'+I.chev+'</button>';
   if ((day.ripasso_domande || []).length) h += '<div class="card"><h3>🔁 Domande di ripasso (8:00)</h3>'+day.ripasso_domande.map((q,k) => '<div class="st-li n"><b>'+(k+1)+'.</b> '+esc(q)+'</div>').join('')+'<div class="help">Rispondi a memoria, poi controlla.</div></div>';
   const lz = null; /* le lezioni e i materiali non si mostrano più in VF (deciso da Vincenzo il 9/12/2026) */
   if (lz && lz.testo){

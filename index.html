@@ -1399,7 +1399,8 @@ function stUniq(a){ const r = []; a.forEach(x => { if (!r.some(y => y === x || y
 function renderStPiano(){
   const P = stPiano(); const giorni = P.giorni || {}; const off = P.giorni_off || {};
   let h = '<div class="card"><h3>🗓️ Il programma fino agli esami</h3><div class="help" style="margin:0">'+esc(P.obiettivo || '')+' Tocca un giorno per aprirlo in “Oggi”.</div></div>';
-  const all = Object.keys(giorni).concat(Object.keys(off)).filter((v,i,a) => a.indexOf(v) === i).sort();
+  const t0 = today(); /* il programma parte sempre da oggi: i giorni passati non si mostrano più */
+  const all = Object.keys(giorni).concat(Object.keys(off)).filter((v,i,a) => a.indexOf(v) === i && v >= t0).sort();
   let wk = null;
   all.forEach(d => {
     const w = mondayOf(d);
@@ -1413,7 +1414,7 @@ function renderStPiano(){
     h += '<button class="st-pd'+(isT?' today':'')+'" data-a="stOpen" data-d="'+d+'"><div class="st-pdd">'+esc(cap(fmt(d,{weekday:'short', day:'numeric'})))+(sb.length ? '<small>'+done+'/'+sb.length+'</small>' : '')+'</div><div class="st-pdb">'+(day.nota ? '<div class="st-pdn">📌 '+esc(day.nota)+'</div>' : '')+rows.map(m => '<div class="st-pdr">'+stTag(m)+'<span>'+esc(stUniq(seen[m].map(c => c.split(':')[0].replace(/\s*\(.*$/,'').replace(/\.$/,''))).join(' · '))+'</span></div>').join('')+'</div></button>';
   });
   if (wk) h += '</div>';
-  const exs = (cfg().exams || []).filter(e => e.fill).slice().sort((a,b) => a.d.localeCompare(b.d));
+  const exs = (cfg().exams || []).filter(e => e.fill && e.d >= t0).slice().sort((a,b) => a.d.localeCompare(b.d));
   if (exs.length) h += '<div class="sec-t">Gli esami</div><div class="card">'+exs.map(e => '<div class="st-pdr" style="margin:6px 0">'+stTag(e.s || e.t)+'<span>'+esc(cap(fmt(e.d,{weekday:'long', day:'numeric', month:'long'})))+' · '+esc(e.full || e.t)+'</span></div>').join('')+'</div>';
   return h;
 }

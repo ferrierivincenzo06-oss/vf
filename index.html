@@ -1338,7 +1338,9 @@ function sheetMeteDet(id){
 const ESS_DEF = {
   accessori:['Telefono','Computer','AirPods','Caricabatterie','Power bank','Occhiali','Lenti a contatto','Portafoglio'].map(t => ({t, d:'comprare'})),
   capelli:[{t:'Phon con diffusore',d:'comprare'},{t:'Prodotto capelli',d:'online'},{t:'Gel',d:'spesa'},{t:'Lacca',d:'spesa'},{t:'Shampoo ricci',d:'spesa'},{t:'Balsamo ricci',d:'spesa'}],
-  corpo:[{t:'Deodorante',d:'spesa'},{t:'Crema schiena',d:'spesa'},{t:'Bagnoschiuma',d:'spesa'},{t:'Profumo',d:'comprare'},{t:'Rasoio',d:'comprare'},{t:'Lamette',d:'spesa'},{t:'Schiuma da barba',d:'spesa'},{t:'Dopobarba',d:'spesa'},{t:'Dentifricio',d:'spesa'},{t:'Spazzolino',d:'spesa'},{t:'Filo interdentale',d:'spesa'},{t:'Bite denti notte',d:'comprare'},{t:'Cerotti mouth tape',d:'online'},{t:'Cotton fioc',d:'spesa'}],
+  corpo:[{t:'Deodorante',d:'spesa'},{t:'Crema schiena',d:'spesa'},{t:'Bagnoschiuma',d:'spesa'},{t:'Profumo',d:'comprare'},{t:'Cotton fioc',d:'spesa'}],
+  barba:[{t:'Lamette',d:'spesa'},{t:'Schiuma da barba',d:'spesa'},{t:'Dopobarba',d:'spesa'},{t:'Rasoio',d:'comprare'}],
+  denti:[{t:'Dentifricio',d:'spesa'},{t:'Spazzolino',d:'spesa'},{t:'Filo interdentale',d:'spesa'},{t:'Bite denti notte',d:'comprare'},{t:'Cerotti mouth tape',d:'online'}],
   fisico:[{t:'Creatina',d:'online'},{t:'Proteine',d:'online'}],
   note:[{t:'Ogni 2 settimane',v:['Taglio capelli','Peli intimo, petto e addome']},{t:'Ogni 6 mesi',v:['Pulizia denti','Peli gambe']},{t:'Quando serve',v:['Sbiancamento denti in giornata']}]
 };
@@ -1351,10 +1353,11 @@ function renderEssenziali(){
   const E = Object.assign({}, ESS_DEF, page('essenziali'));
   let h = '<div class="page-h"><h1>Essenziali</h1></div>';
   h += '<div class="card"><h3>📱 Accessori</h3>'+E.accessori.map(essRow).join('')+'</div>';
-  h += '<div class="card"><h3>🌟 Cura di me</h3><div class="ess-sub">Capelli</div>'+E.capelli.map(essRow).join('')+'<div class="ess-sub">Corpo</div>'+E.corpo.map(essRow).join('')+'<div class="ess-sub">Fisico</div>'+(E.fisico || []).map(essRow).join('');
+  h += '<div class="card"><h3>🌟 Cura di me</h3><div class="ess-sub">Capelli</div>'+E.capelli.map(essRow).join('')+'<div class="ess-sub">Corpo</div>'+E.corpo.map(essRow).join('')+'<div class="ess-sub">Barba</div>'+(E.barba || []).map(essRow).join('')+'<div class="ess-sub">Denti</div>'+(E.denti || []).map(essRow).join('');
   h += '<button class="bigb" style="margin-top:10px" data-a="essNote"><span>📝 '+(S.essNote ? 'Chiudi altre note' : 'Apri altre note')+'</span>'+(S.essNote ? I.up : I.chev)+'</button>';
   if (S.essNote) h += '<div class="ess-note">'+E.note.map(g => '<div class="ess-sub">'+esc(g.t)+'</div>'+g.v.map(v => '<div class="st-li">'+esc(v)+'</div>').join('')).join('')+'</div>';
-  h += '</div><div class="help">“Aggiungi a spesa” manda la voce in Spesa (barra laterale → Settimana → Vedi spesa): supermercato oppure online. “Aggiungi a cose da comprare” la manda in Personali → Cose da comprare.</div>';
+  h += '</div><div class="card"><h3>💪 Fisico</h3>'+(E.fisico || []).map(essRow).join('')+'</div>';
+  h += '<div class="help">“Aggiungi a spesa” manda la voce in Spesa (barra laterale → Settimana → Vedi spesa): supermercato oppure online. “Aggiungi a cose da comprare” la manda in Personali → Cose da comprare.</div>';
   return h;
 }
 function renderNotesPanel(){

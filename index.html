@@ -191,6 +191,8 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .ess-comprare{background:#FFF0DF;color:#A85400;border-color:#F6CF9F}
 .ess-sub{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:10px 0 2px}
 .ess-note .ess-sub{margin-top:8px}
+.ess-grp{border:1.5px solid #111;border-radius:14px;padding:4px 12px 2px;margin:10px 0}
+.ess-grp .ess-sub{margin:6px 0 2px;color:#111;font-size:12.5px}
 .scrim{position:fixed;inset:0;background:rgba(10,40,55,.28);z-index:35;opacity:0;pointer-events:none;transition:opacity .25s}
 .scrim.show{opacity:1;pointer-events:auto}
 @media (min-width:980px){
@@ -1358,7 +1360,8 @@ function renderEssenziali(){
   const E = Object.assign({}, ESS_DEF, page('essenziali'));
   let h = '<div class="page-h"><h1>Essenziali</h1></div>';
   h += '<div class="card"><h3>📱 Accessori</h3>'+E.accessori.map(essRow).join('')+'</div>';
-  h += '<div class="card"><h3>🌟 Cura di me</h3><div class="ess-sub">Capelli</div>'+E.capelli.map(essRow).join('')+'<div class="ess-sub">Corpo</div>'+E.corpo.map(essRow).join('')+'<div class="ess-sub">Barba</div>'+(E.barba || []).map(essRow).join('')+'<div class="ess-sub">Denti</div>'+(E.denti || []).map(essRow).join('');
+  const grp = (t, xs) => '<div class="ess-grp"><div class="ess-sub">'+t+'</div>'+(xs || []).map(essRow).join('')+'</div>';
+  h += '<div class="card"><h3>🌟 Cura di me</h3>'+grp('💇 Capelli', E.capelli)+grp('🧴 Corpo', E.corpo)+grp('🪒 Barba', E.barba)+grp('🦷 Denti', E.denti);
   h += '<button class="bigb" style="margin-top:10px" data-a="essNote"><span>📝 '+(S.essNote ? 'Chiudi altre note' : 'Apri altre note')+'</span>'+(S.essNote ? I.up : I.chev)+'</button>';
   if (S.essNote) h += '<div class="ess-note">'+E.note.map(g => '<div class="ess-sub">'+esc(g.t)+'</div>'+g.v.map(v => '<div class="st-li">'+esc(v)+'</div>').join('')).join('')+'</div>';
   h += '</div><div class="card"><h3>💪 Fisico</h3>'+(E.fisico || []).map(essRow).join('')+'</div>';

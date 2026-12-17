@@ -1110,11 +1110,11 @@ function editableCard(key, title, body){
   }
   return '<div class="card"><h3>'+esc(title)+'<span class="sub"><button class="mini" data-a="pageEdit" data-k="'+key+'">Modifica</button></span></h3>'+richText(body)+'</div>';
 }
-/* borsa dei soldi nel riquadro del mese: ✓ verde se in Soldi → "Da fare questo mese" sono spuntate tutte le voci di quel mese, ✕ rossa se no */
+/* borsa dei soldi nel riquadro del mese (prima di dicembre 2026 resta vuota, senza segno): ✓ verde se in Soldi → "Da fare questo mese" sono spuntate tutte le voci di quel mese, ✕ rossa se no */
 function moneyBox(mk){
   const p = page('soldi'); const mon = p.monthly || []; const ch = new Set((p.checks || {})[mk] || []);
   const nd = mon.filter(x => ch.has(x.id)).length; const all = mon.length > 0 && nd === mon.length;
-  return '<button class="ibtn money-b" data-a="nav" data-v="soldi" title="'+(all ? 'Soldi: tutto fatto in questo mese' : 'Soldi: '+nd+' su '+mon.length+' fatti in questo mese')+'" aria-label="Soldi del mese">💰<span class="mk '+(all ? 'ok">✓' : 'no">✕')+'</span></button>';
+  return '<button class="ibtn money-b" data-a="nav" data-v="soldi" title="'+(all ? 'Soldi: tutto fatto in questo mese' : 'Soldi: '+nd+' su '+mon.length+' fatti in questo mese')+'" aria-label="Soldi del mese">💰'+(mk < '2026-12' ? '' : '<span class="mk '+(all ? 'ok">✓' : 'no">✕')+'</span>')+'</button>';
 }
 function renderSoldi(){
   const p = page('soldi'); const mk = ym(today()); const ch = new Set((p.checks || {})[mk] || []);

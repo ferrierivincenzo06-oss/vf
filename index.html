@@ -962,14 +962,14 @@ function renderCalendar(){
 function renderSpesa(){
   let h = '<div class="side-top"><button class="mini" data-a="spesaClose">← Torna</button><b style="flex:1;text-align:center;font-size:17px">🛒 Spesa</b><button class="ibtn" data-a="closeSide" aria-label="Chiudi">'+I.x+'</button></div><div class="side-body">';
   h += '<div class="row-btns" style="margin-bottom:12px"><button class="pill ghost" data-a="spesaClean">🧹 Pulisci fatti</button></div>';
-  [['spesa','🛒 Spesa supermercato','Aggiungi al supermercato…'],['online','📦 Spesa online','Aggiungi alla spesa online…']].forEach(([cid, tit, ph]) => {
+  [['spesa','🛒 Spesa supermercato','Aggiungi al supermercato…']].forEach(([cid, tit, ph]) => {
     const ts = tasksOf('list', cid);
     h += '<div class="card"><h3>'+tit+'<span class="sub">'+ts.filter(t => !t.done).length+'</span></h3>';
     if (!ts.length) h += '<div class="help">Niente da comprare.</div>';
     ts.forEach(t => { h += chkRow(t.done, 'data-a="taskChk" data-id="'+t.id+'"', t.text, '<button class="x" data-a="taskEdit" data-id="'+t.id+'" aria-label="Modifica">'+I.dots+'</button>'); });
     h += '<form class="add" data-f="taskAdd" data-cat="'+cid+'" data-scope="list"><input name="t" placeholder="'+ph+'" autocomplete="off" data-focus="spesa-'+cid+'"><button aria-label="Aggiungi">'+I.plus+'</button></form></div>';
   });
-  h += '<div class="help">Le voci arrivano da Fisico → Alimentazione e da Essenziali, oppure le aggiungi qui. “Pulisci fatti” toglie solo le voci spuntate della spesa.</div>';
+  h += '<div class="help">Le voci arrivano da Fisico → Alimentazione e da Essenziali, oppure le aggiungi qui. La spesa online e le cose da comprare sono in Personali. “Pulisci fatti” toglie solo le voci spuntate della spesa.</div>';
   return h + '</div>';
 }
 function renderSide(){
@@ -1061,7 +1061,7 @@ function catBlocks(list, scope){
   const rows = list.map(c => { const ts = tasksOf(scope, c.id); return {c, ts, open: ts.filter(t => !t.done).length}; });
   rows.sort((a,b) => b.open - a.open || b.ts.length - a.ts.length);
   /* coppie sempre attaccate (la seconda va subito dopo la prima, nel posto di quella che viene prima) */
-  [['mastermind','finanza']].forEach(([x, y]) => { const ix = rows.findIndex(r => r.c.id === x), iy = rows.findIndex(r => r.c.id === y); if (ix < 0 || iy < 0) return; const pair = [rows[ix], rows[iy]]; const at = Math.min(ix, iy); rows.splice(Math.max(ix, iy), 1); rows.splice(Math.min(ix, iy), 1); rows.splice(at, 0, ...pair); pair[0].glue = 'gt'; pair[1].glue = 'gb'; });
+  [['mastermind','finanza'],['comprare','online']].forEach(([x, y]) => { const ix = rows.findIndex(r => r.c.id === x), iy = rows.findIndex(r => r.c.id === y); if (ix < 0 || iy < 0) return; const pair = [rows[ix], rows[iy]]; const at = Math.min(ix, iy); rows.splice(Math.max(ix, iy), 1); rows.splice(Math.min(ix, iy), 1); rows.splice(at, 0, ...pair); pair[0].glue = 'gt'; pair[1].glue = 'gb'; });
   const max = Math.max(1, ...rows.map(r => r.open));
   return rows.map(({c, ts, open, glue}) => {
     const key = scope+':'+c.id; const isOpen = !!S.openCat[key]; const col = catColor(c.id);
@@ -1345,14 +1345,14 @@ function sheetMeteDet(id){
 const ESS_DEF = {
   accessori:['Telefono','Computer','AirPods','Caricabatterie','Power bank','Occhiali','Lenti a contatto','Portafoglio','Orologio'].map(t => ({t, d:'comprare'})),
   capelli:[{t:'Phon con diffusore',d:'comprare'},{t:'Prodotto capelli',d:'online'},{t:'Gel',d:'spesa'},{t:'Lacca',d:'spesa'},{t:'Shampoo ricci',d:'spesa'},{t:'Balsamo ricci',d:'spesa'}],
-  corpo:[{t:'Deodorante',d:'spesa'},{t:'Crema schiena',d:'spesa'},{t:'Bagnoschiuma',d:'spesa'},{t:'Profumo',d:'comprare'},{t:'Cotton fioc',d:'spesa'}],
+  corpo:[{t:'Deodorante',d:'spesa'},{t:'Crema schiena',d:'spesa'},{t:'Bagnoschiuma',d:'spesa'},{t:'Spugna per corpo',d:'spesa'},{t:'Profumo',d:'comprare'},{t:'Cotton fioc',d:'spesa'}],
   barba:[{t:'Lamette',d:'spesa'},{t:'Schiuma da barba',d:'spesa'},{t:'Dopobarba',d:'spesa'},{t:'Rasoio',d:'comprare'}],
   denti:[{t:'Dentifricio',d:'spesa'},{t:'Spazzolino',d:'spesa'},{t:'Filo interdentale',d:'spesa'},{t:'Bite denti notte',d:'comprare'},{t:'Cerotti mouth tape',d:'online'}],
   fisico:[{t:'Creatina',d:'online'},{t:'Proteine',d:'online'}],
   note:[{t:'Ogni 2 settimane',v:['Taglio capelli','Peli intimo, petto e addome']},{t:'Ogni 6 mesi',v:['Pulizia denti','Peli gambe']},{t:'Quando serve',v:['Sbiancamento denti in giornata']}]
 };
 const ESS_LBL = {spesa:'+ 🛒 Supermercato', online:'+ 📦 Spesa online', comprare:'+ 🛍️ Cose da comprare'};
-const ESS_CAT = {spesa:'Spesa → Supermercato', online:'Spesa → Spesa online', comprare:'Personali → Cose da comprare'};
+const ESS_CAT = {spesa:'Spesa → Supermercato', online:'Personali → Spesa online', comprare:'Personali → Cose da comprare'};
 function essRow(x){
   return '<div class="ess-r"><span class="nm">'+esc(x.t)+'</span><button class="ess-b ess-'+x.d+'" data-a="essAdd" data-t="'+esc(x.t)+'" data-d="'+x.d+'">'+ESS_LBL[x.d]+'</button></div>';
 }
@@ -1365,7 +1365,7 @@ function renderEssenziali(){
   h += '<button class="bigb" style="margin-top:10px" data-a="essNote"><span>📝 '+(S.essNote ? 'Chiudi altre note' : 'Apri altre note')+'</span>'+(S.essNote ? I.up : I.chev)+'</button>';
   if (S.essNote) h += '<div class="ess-note">'+E.note.map(g => '<div class="ess-sub">'+esc(g.t)+'</div>'+g.v.map(v => '<div class="st-li">'+esc(v)+'</div>').join('')).join('')+'</div>';
   h += '</div><div class="card"><h3>💪 Fisico</h3>'+grp('', E.fisico)+'</div>';
-  h += '<div class="help"><span class="ess-b ess-spesa" style="padding:2px 7px">🛒 Supermercato</span> e <span class="ess-b ess-online" style="padding:2px 7px">📦 Spesa online</span> vanno in Spesa (barra laterale → Settimana → Vedi spesa). <span class="ess-b ess-comprare" style="padding:2px 7px">🛍️ Cose da comprare</span> va in Personali → Cose da comprare.</div>';
+  h += '<div class="help"><span class="ess-b ess-spesa" style="padding:2px 7px">🛒 Supermercato</span> va in Spesa (barra laterale → Settimana → Vedi spesa). <span class="ess-b ess-comprare" style="padding:2px 7px">🛍️ Cose da comprare</span> e <span class="ess-b ess-online" style="padding:2px 7px">📦 Spesa online</span> vanno in Personali, una sotto l’altra.</div>';
   return h;
 }
 function renderNotesPanel(){
@@ -1928,7 +1928,7 @@ async function restoreFrom(obj){
 /* ---------- actions ---------- */
 function toggleIn(arr, v){ const s = new Set(arr || []); s.has(v) ? s.delete(v) : s.add(v); return [...s]; }
 function cleanDone(){
-  const spesaCats = new Set(cats('spesa').map(c => c.id).concat(['spesa','online']));
+  const spesaCats = new Set(cats('spesa').map(c => c.id).concat(['spesa']));
   const ids = Object.entries(S.c.tasks).filter(([,t]) => t.done && !spesaCats.has(t.cat)).map(([id]) => id);
   if (!ids.length){ putCfg({lastCleanup:new Date().toISOString()}); toast('Niente da pulire ✓'); render(true); return; }
   confirmBox('Pulisci fatti', 'Tolgo '+ids.length+' impegni già spuntati. Vuoi continuare?', 'Pulisci', () => {
@@ -1941,7 +1941,7 @@ const A = {
   spesaOpen(){ S.spesa = true; S.sideTop = true; render(true); },
   spesaClose(){ S.spesa = false; S.sideTop = true; render(true); },
   spesaClean(){
-    const ids = Object.entries(S.c.tasks).filter(([,t]) => t.done && (t.cat === 'spesa' || t.cat === 'online')).map(([id]) => id);
+    const ids = Object.entries(S.c.tasks).filter(([,t]) => t.done && t.cat === 'spesa').map(([id]) => id);
     if (!ids.length){ toast('Niente da pulire ✓'); return; }
     confirmBox('Pulisci fatti', 'Tolgo '+ids.length+(ids.length === 1 ? ' voce già comprata' : ' voci già comprate')+' dalla spesa. Vuoi continuare?', 'Pulisci', () => { ids.forEach(id => del('tasks/'+id)); toast('Fatto: '+ids.length+' voci tolte ✓'); });
   },

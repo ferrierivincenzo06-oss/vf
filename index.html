@@ -2045,7 +2045,11 @@ const A = {
   wkMonToday(){ S.wkMonth = ym(today()); render(true); },
   taskEdit(el){ openSheet({type:'task', id:el.dataset.id}); },
   weekSec(el){ S.weekSec = S.weekSec || {}; S.weekSec[el.dataset.id] = !S.weekSec[el.dataset.id]; render(true); },
-  taskSave(el){ const id = el.dataset.id; const t = S.c.tasks[id]; const text = $('taskText').value.trim(); if (!t || !text) return; const nt = Object.assign({}, t, {text, cat:$('taskCat').value}); if ($('taskDue')){ ['start','due'].forEach(k => { const v = $('task'+k[0].toUpperCase()+k.slice(1)).value.trim(); if (v) nt[k] = v; else delete nt[k]; }); } put('tasks/'+id, nt); closeSheet(); render(true); },
+  taskSave(el){ const id = el.dataset.id; const t = S.c.tasks[id]; const text = $('taskText').value.trim(); if (!t || !text) return; const nt = Object.assign({}, t, {text, cat:$('taskCat').value}); if ($('taskDue')){ ['start','due'].forEach(k => { const v = $('task'+k[0].toUpperCase()+k.slice(1)).value.trim(); if (v) nt[k] = v; else delete nt[k]; }); } put('tasks/'+id, nt);
+    /* nome (e sezione) uguali tra l'originale in Personali/Progetti e le sue copie in Settimana */
+    const root = t.fromId || id;
+    Object.entries(S.c.tasks).forEach(([cid, c]) => { if (cid !== id && (cid === root || c.fromId === root) && (c.text !== text || c.cat !== nt.cat)) put('tasks/'+cid, Object.assign({}, c, {text, cat: nt.cat})); });
+    closeSheet(); render(true); },
   taskDel(el){ del('tasks/'+el.dataset.id); closeSheet(); render(true); },
   catEdit(el){ openSheet({type:'cat', id:el.dataset.id}); },
   catSave(el){ const name = $('catName').value.trim(); if (!name) return; putCfg({cats: cats().map(c => c.id === el.dataset.id ? Object.assign({}, c, {name}) : c)}); closeSheet(); render(true); },

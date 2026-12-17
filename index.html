@@ -287,6 +287,7 @@ body.tdrag *{cursor:grabbing!important}
 .cat.open .chev{transform:rotate(90deg)}
 .cat-b{padding:0 12px 12px}
 .cat.zero .cat-h .nm{color:var(--muted)}
+.chk.nochk .t{padding-left:2px}
 .cat.gt{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
 .cat.gb{border-top-left-radius:0;border-top-right-radius:0;border-top:1px solid var(--line)}
 .ring{flex:none;position:relative;width:38px;height:38px;display:grid;place-items:center}
@@ -771,13 +772,14 @@ function visibleItems(list, ws){
     let su = null, hl = false; const sm = raw.match(/\s*\[su\s+(\d+)\]/i); if (sm){ su = +sm[1]; raw = raw.replace(sm[0], '').trim(); }
     const em = raw.match(/\s*\[evidenza\]/i); if (em){ hl = true; raw = raw.replace(em[0], '').trim(); }
     let box = null; const bm = raw.match(/\s*\[riquadro\s+([a-z]+)\]/i); if (bm){ box = bm[1].toLowerCase(); raw = raw.replace(bm[0], '').trim(); }
+    let nochk = false; const nm = raw.match(/\s*\[nospunta\]/i); if (nm){ nochk = true; raw = raw.replace(nm[0], '').trim(); }
     let tot = null; const tm = raw.match(/\s*\[totale\s+(\d+)\]/i); if (tm){ tot = +tm[1]; raw = raw.replace(tm[0], '').trim(); }
     let vsp = false; const vm = raw.match(/\s*\[vedi spesa\]/i); if (vm){ vsp = true; raw = raw.replace(vm[0], '').trim(); }
     let cnt = null; const cm = raw.match(/\s*\[conta\s+([^\]]+)\]/i);
     if (cm){ const cx = cm[1].trim().match(/^(.*?)(?:\s+x(\d+))?$/i); cnt = {item: cx[1].trim(), items: cx[1].split('|').map(x => x.trim()).filter(Boolean), mult: +(cx[2] || 1), su}; raw = raw.replace(cm[0], '').trim(); }
     const m2 = raw.match(/\s*\[alterna(?:\s+([AB]))?\]\s*$/i);
-    if (!m2) return {text: raw, alt: false, idx, until, since, cnt, hl, box, vsp, tot};
-    return {text: raw.replace(m2[0], '').trim(), alt: true, on: (m2[1] || 'A').toUpperCase(), idx, until, since, cnt, hl, box, vsp, tot};
+    if (!m2) return {text: raw, alt: false, idx, until, since, cnt, hl, box, vsp, tot, nochk};
+    return {text: raw.replace(m2[0], '').trim(), alt: true, on: (m2[1] || 'A').toUpperCase(), idx, until, since, cnt, hl, box, vsp, tot, nochk};
   }).filter(x => (!x.alt || x.on === p) && !(x.until && ws > x.until) && !(x.since && addDays(ws, 6) < x.since));
 }
 /* impegni fissi "ALMENO N ..." con [conta VOCE ROUTINE (xM)]: conta i giorni della settimana in cui la voce è spuntata.
@@ -968,7 +970,7 @@ function renderWeek(){
   const extra = tasksOf('week');
   let total = 0, dn = 0;
   const fixedV = visibleItems(w.fixed, ws);
-  fixedV.forEach(it => { total++; if (done.has('fix|'+it.text)) dn++; });
+  fixedV.forEach(it => { if (it.nochk) return; total++; if (done.has('fix|'+it.text)) dn++; });
   extra.forEach(t => { total++; if (t.done) dn++; });
   const end = addDays(ws, 6);
   const diff = Math.round((parseD(ws) - parseD(weekStart())) / (7*864e5));
@@ -980,6 +982,7 @@ function renderWeek(){
   const closeBox = () => { if (openBox){ h += openBox === 'allenamento' ? '</div></div>' : '</div>'; openBox = null; } };
   fixedV.forEach((it,i) => {
     if (it.box !== openBox){ closeBox(); if (it.box){ openBox = it.box; h += it.box === 'allenamento' ? '<div class="wbox wbox-allenamento"><div class="wbl">ALLENAMENTO</div><div class="wbi">' : '<div class="wbox wbox-'+esc(it.box)+'">'; } }
+    if (it.nochk){ h += '<div class="chk nochk'+(it.hl ? ' hl' : '')+'"><div class="t">'+esc(it.text)+weekCountBar(weekCount(it, ws)) + weekTotalBar(it) + (it.vsp ? '<div><button class="act wk on" style="margin-top:6px" data-a="spesaOpen">🛒 Vedi spesa</button></div>' : '')+'</div><button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button></div>'; return; }
     h += chkRow(done.has('fix|'+it.text), 'data-a="weekChk" data-k="fix" data-i="'+i+'"', it.text, (it.alt ? '<span class="alt">ogni 2 sett.</span>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button>', '', it.hl ? 'hl' : '', weekCountBar(weekCount(it, ws)) + weekTotalBar(it) + (it.vsp ? '<div><button class="act wk on" style="margin-top:6px" data-a="spesaOpen">🛒 Vedi spesa</button></div>' : ''));
   });
   closeBox();

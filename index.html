@@ -287,6 +287,13 @@ body.tdrag *{cursor:grabbing!important}
 .cat.open .chev{transform:rotate(90deg)}
 .cat-b{padding:0 12px 12px}
 .cat.zero .cat-h .nm{color:var(--muted)}
+.db-g{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(14,80,110,.07);margin:0 0 12px;overflow:hidden;border-left:4px solid var(--dc)}
+.db-h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-weight:800;font-size:14px;color:var(--dc);background:#F4F9FB}
+.db-n{background:var(--dc);color:#fff;border-radius:999px;font-size:12px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px}
+.db-i{display:flex;gap:10px;padding:10px 14px;border-top:1px solid #EEF5F7;align-items:flex-start}
+.db-k{flex:none;width:22px;height:22px;border-radius:50%;background:#EAF3F7;color:#55707C;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}
+.db-t{font-size:14.5px;line-height:1.45;color:var(--ink,#16323C)}
+.db-s{display:inline-block;font-size:11.5px;font-weight:800;color:var(--dc);background:#F0F6F9;border-radius:6px;padding:1px 7px;margin-right:6px}
 .chk.nochk .t{padding-left:2px}
 .cat.gt{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
 .cat.gb{border-top-left-radius:0;border-top-right-radius:0;border-top:1px solid var(--line)}
@@ -651,7 +658,7 @@ const COLS = ['config','pages','days','weeks','tasks','notes','studio','studio_g
 const S = {
   db:null, dl:null, status:'loading', got:{},
   c:{config:{},pages:{},days:{},weeks:{},tasks:{},notes:{},studio:{},studio_giorni:{}},
-  view:'tempo', month: ym(today()), side:false, tab: lsGet('tab','week'), bottom:false,
+  view:'tempo', month: ym(today()), side:false, tab: 'week', bottom:false,
   openCat: lsGet('openCat', {}), mete:false, sheet:null, fisTab:'fisico', editPage:null, folder:null
 };
 const cfg = () => S.c.config.main || {};
@@ -1050,7 +1057,7 @@ function catBlocks(list, scope){
   return rows.map(({c, ts, open, glue}) => {
     const key = scope+':'+c.id; const isOpen = !!S.openCat[key]; const col = catColor(c.id);
     const isSt = c.id === 'studio';
-    let h = '<div class="cat'+(isOpen?' open':'')+(open?'':' zero')+(isSt?' has-go':'')+(glue?' '+glue:'')+'"><button class="cat-h" data-a="catToggle" data-k="'+esc(key)+'"><span class="ring">'+ring(open/max, col, 38, open, '#E8F2F5')+'</span><span class="nm">'+esc(c.name)+'</span><span class="ct">'+(ts.length ? (ts.length-open)+'/'+ts.length : '')+'</span><span class="chev">'+I.chev+'</span></button>'+(isSt ? '<button class="stgo cat-go" data-a="goStudio" aria-label="Apri la sezione Studio">'+I.book+'Apri</button>' : '');
+    let h = '<div class="cat'+(isOpen?' open':'')+(open?'':' zero')+(glue?' '+glue:'')+'"><button class="cat-h" data-a="catToggle" data-k="'+esc(key)+'"><span class="ring">'+ring(open/max, col, 38, open, '#E8F2F5')+'</span><span class="nm">'+esc(c.name)+'</span><span class="ct">'+(ts.length ? (ts.length-open)+'/'+ts.length : '')+'</span><span class="chev">'+I.chev+'</span></button>'+'';
     if (scope === 'list' && c.prog) h += catProgBar(c.prog);
     if (isOpen){
       h += '<div class="cat-b">';
@@ -1168,7 +1175,7 @@ function dispoHTML(p){
     h += '<div class="card dispo"><h3><span class="ej">'+esc(d.emoji || '')+'</span>'+(i+1)+'. '+esc(d.title)+'<span class="sub"><button class="mini" data-a="dispoEdit" data-id="'+d.id+'">Modifica</button></span></h3>' +
       (d.track ? '<div class="dmn"><button class="ibtn" data-a="dpPrev" data-id="'+d.id+'" aria-label="Mese precedente">'+I.left+'</button><span>'+esc(mlab)+'</span><button class="ibtn" data-a="dpNext" data-id="'+d.id+'" aria-label="Mese successivo">'+I.right+'</button></div><div class="dmb">'+(m !== cur ? '<button class="mini" data-a="dpNow" data-id="'+d.id+'">↩ Mese attuale</button>' : '<span></span>')+'<button class="mini" data-a="dpChart" data-id="'+d.id+'">📈 Visualizza grafico</button></div>' : '') +
       '<div class="df"><div class="dl">💰 Cifra '+esc(mlab)+'</div><div class="dv">'+cif+(d.upd ? '<div class="du">aggiornata il '+esc(fmt(d.upd, {day:'numeric', month:'long'}))+'</div>' : '')+'</div></div>' +
-      '<div class="dmb" style="justify-content:flex-end;margin:2px 0 6px"><button class="mini" data-a="dpLog" data-id="'+d.id+'" data-m="'+m+'">🧾 Vedi i cambi del mese</button></div>' +
+      (cif.indexOf('class="cin"') >= 0 ? '<div class="dmb" style="justify-content:flex-end;margin:2px 0 6px"><button class="mini" data-a="dpLog" data-id="'+d.id+'" data-m="'+m+'">🧾 Vedi i cambi del mese</button></div>' : '') +
       row('🎯 Uso', d.uso) + row('📍 Dove si trova', d.dove) + row('📥 Da dove arrivano', d.fonte) + '</div>';
   });
   return h;
@@ -1277,13 +1284,20 @@ function stDubbi(mat){
 }
 function sheetDubbi(mat){
   const ds = stDubbi(mat);
-  let b = '<div class="help" style="margin-top:0">I dubbi da risolvere nella seconda passata. Quando me li scrivi nel report li aggiungo qui io.</div>';
+  const col = (((S.c.studio || {}).esame || {}).materie || []).map(m => m.nome === mat ? m.c : null).find(Boolean) || ST_COL[mat] || '#0A9FC4';
+  let b = '<div class="help" style="margin-top:0">Da risolvere nella seconda passata. Quando me li scrivi nel report li aggiungo qui io.</div>';
   if (!ds.length) b += '<div class="empty">Nessun dubbio aperto 🎉</div>';
-  let lz = null;
-  ds.forEach(d => {
-    const L = d.lezione ? 'Lezione '+String(d.lezione).replace(/^lezione\s*/i, '') : 'Altro';
-    if (L !== lz){ lz = L; b += '<div class="ess-sub">'+esc(L)+'</div>'; }
-    b += '<div class="st-li" style="padding:6px 0;border-bottom:1px solid #EEF5F7">❓ '+esc(d.testo || '')+(d.spiegazione ? '<div class="help" style="margin:3px 0 0">'+esc(d.spiegazione)+'</div>' : '')+'</div>';
+  const groups = [];
+  ds.forEach(d => { const L = d.lezione ? 'Lezione '+String(d.lezione).replace(/^lezione\s*/i, '') : 'Altro'; let g = groups.find(x => x.L === L); if (!g){ g = {L, items: []}; groups.push(g); } g.items.push(d); });
+  groups.forEach(g => {
+    b += '<div class="db-g" style="--dc:'+esc(col)+'"><div class="db-h"><span>'+esc(g.L)+'</span><span class="db-n">'+g.items.length+'</span></div>';
+    g.items.forEach((d, k) => {
+      let t = String(d.testo || '').replace(/^L\d+\s*/i, '').trim(); let sez = '';
+      const m = t.match(/^(sez\.?\s*[\d.]+)\s*:?\s*/i); if (m){ sez = m[1].replace(/sez\.?\s*/i, 'Sez. '); t = t.slice(m[0].length); }
+      t = t.charAt(0).toUpperCase() + t.slice(1);
+      b += '<div class="db-i"><span class="db-k">'+(k+1)+'</span><div class="db-t">'+(sez ? '<span class="db-s">'+esc(sez)+'</span>' : '')+esc(t)+'</div></div>';
+    });
+    b += '</div>';
   });
   return sheetFrame('❓ Dubbi · '+esc(mat), '', b);
 }
@@ -1907,7 +1921,7 @@ function cleanDone(){
   });
 }
 const A = {
-  left(){ if (S.view === 'tempo'){ S.side = !S.side; } else { S.view = 'tempo'; S.editPage = null; } render(true); },
+  left(){ if (S.view === 'tempo'){ S.side = !S.side; if (S.side){ S.tab = 'week'; S.spesa = false; lsSet('tab', 'week'); } } else { S.view = 'tempo'; S.editPage = null; } render(true); },
   closeSide(){ S.side = false; S.spesa = false; render(true); },
   spesaOpen(){ S.spesa = true; S.sideTop = true; render(true); },
   spesaClose(){ S.spesa = false; S.sideTop = true; render(true); },

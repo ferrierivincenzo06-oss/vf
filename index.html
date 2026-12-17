@@ -215,6 +215,9 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .prog i{display:block;height:100%;background:var(--grad);border-radius:99px;transition:width .3s}
 .wcnt{display:flex;align-items:center;gap:8px;margin-top:6px;text-decoration:none}
 .wcnt .prog{flex:1;margin:0;height:7px}
+.prog.hasg{position:relative;overflow:visible}
+.prog.hasg i{border-radius:99px}
+.wsog{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:#0F172A;border-radius:2px}
 .wcnt.tot{margin-top:4px}
 .wcnt.tot .prog i{background:#7C3AED}
 .wcnt span{font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap}
@@ -787,14 +790,15 @@ function visibleItems(list, ws){
     let su = null, hl = false; const sm = raw.match(/\s*\[su\s+(\d+)\]/i); if (sm){ su = +sm[1]; raw = raw.replace(sm[0], '').trim(); }
     const em = raw.match(/\s*\[evidenza\]/i); if (em){ hl = true; raw = raw.replace(em[0], '').trim(); }
     let box = null; const bm = raw.match(/\s*\[riquadro\s+([a-z]+)\]/i); if (bm){ box = bm[1].toLowerCase(); raw = raw.replace(bm[0], '').trim(); }
+    let sog = null; const sgm = raw.match(/\s*\[soglia\s+(\d+)\]/i); if (sgm){ sog = +sgm[1]; raw = raw.replace(sgm[0], '').trim(); }
     let nochk = false; const nm = raw.match(/\s*\[nospunta\]/i); if (nm){ nochk = true; raw = raw.replace(nm[0], '').trim(); }
     let tot = null; const tm = raw.match(/\s*\[totale\s+(\d+)\]/i); if (tm){ tot = +tm[1]; raw = raw.replace(tm[0], '').trim(); }
     let vsp = false; const vm = raw.match(/\s*\[vedi spesa\]/i); if (vm){ vsp = true; raw = raw.replace(vm[0], '').trim(); }
     let cnt = null; const cm = raw.match(/\s*\[conta\s+([^\]]+)\]/i);
     if (cm){ const cx = cm[1].trim().match(/^(.*?)(?:\s+x(\d+))?$/i); cnt = {item: cx[1].trim(), items: cx[1].split('|').map(x => x.trim()).filter(Boolean), mult: +(cx[2] || 1), su}; raw = raw.replace(cm[0], '').trim(); }
     const m2 = raw.match(/\s*\[alterna(?:\s+([AB]))?\]\s*$/i);
-    if (!m2) return {text: raw, alt: false, idx, until, since, cnt, hl, box, vsp, tot, nochk};
-    return {text: raw.replace(m2[0], '').trim(), alt: true, on: (m2[1] || 'A').toUpperCase(), idx, until, since, cnt, hl, box, vsp, tot, nochk};
+    if (!m2) return {text: raw, alt: false, idx, until, since, cnt, hl, box, vsp, tot, nochk, sog};
+    return {text: raw.replace(m2[0], '').trim(), alt: true, on: (m2[1] || 'A').toUpperCase(), idx, until, since, cnt, hl, box, vsp, tot, nochk, sog};
   }).filter(x => (!x.alt || x.on === p) && !(x.until && ws > x.until) && !(x.since && addDays(ws, 6) < x.since));
 }
 /* impegni fissi "ALMENO N ..." con [conta VOCE ROUTINE (xM)]: conta i giorni della settimana in cui la voce è spuntata.
@@ -814,10 +818,12 @@ function weekTotalBar(it){
   const p = Math.min(100, Math.round(c / it.tot * 100)); const ok = c >= it.tot;
   return '<div class="wcnt tot'+(ok ? ' ok' : '')+'"><div class="prog"><i style="width:'+p+'%"></i></div><span>'+c+' su '+it.tot+' in totale'+(ok ? ' ✓' : '')+'</span></div>';
 }
-function weekCountBar(wc){
+function weekCountBar(wc, sog){
   if (!wc) return '';
-  const p = Math.min(100, Math.round(wc.c / wc.n * 100)); const ok = wc.c >= wc.n;
-  return '<div class="wcnt'+(ok ? ' ok' : '')+'"><div class="prog"><i style="width:'+p+'%"></i></div><span>'+wc.c+' su '+wc.n+(ok ? ' ✓' : '')+'</span></div>';
+  const p = Math.min(100, Math.round(wc.c / wc.n * 100)); const ok = wc.c >= (sog || wc.n);
+  /* [soglia N]: stanghetta sulla barra = obiettivo minimo (es. 15 pasti su 21) */
+  const mk = sog ? '<b class="wsog" style="left:'+Math.min(100, sog / wc.n * 100)+'%" title="obiettivo '+sog+'"></b>' : '';
+  return '<div class="wcnt'+(ok ? ' ok' : '')+'"><div class="prog'+(sog ? ' hasg' : '')+'"><i style="width:'+p+'%"></i>'+mk+'</div><span>'+wc.c+' su '+wc.n+(sog ? ' · obiettivo '+sog : '')+(ok ? ' ✓' : '')+'</span></div>';
 }
 function weekGroups(w, ws){
   const order = [1,2,3,4,5,'w',6,0]; const out = [];
@@ -999,8 +1005,8 @@ function renderWeek(){
   const closeBox = () => { if (openBox){ h += openBox === 'allenamento' ? '</div></div>' : '</div>'; openBox = null; } };
   fixedV.forEach((it,i) => {
     if (it.box !== openBox){ closeBox(); if (it.box){ openBox = it.box; h += it.box === 'allenamento' ? '<div class="wbox wbox-allenamento"><div class="wbl">ALLENAMENTO</div><div class="wbi">' : '<div class="wbox wbox-'+esc(it.box)+'">'; } }
-    if (it.nochk){ h += '<div class="chk nochk'+(it.hl ? ' hl' : '')+'"><div class="t">'+esc(it.text)+weekCountBar(weekCount(it, ws)) + weekTotalBar(it) + (it.vsp ? '<div><button class="act wk on" style="margin-top:6px" data-a="spesaOpen">🛒 Vedi spesa</button></div>' : '')+'</div><button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button></div>'; return; }
-    h += chkRow(done.has('fix|'+it.text), 'data-a="weekChk" data-k="fix" data-i="'+i+'"', it.text, (it.alt ? '<span class="alt">ogni 2 sett.</span>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button>', '', it.hl ? 'hl' : '', weekCountBar(weekCount(it, ws)) + weekTotalBar(it) + (it.vsp ? '<div><button class="act wk on" style="margin-top:6px" data-a="spesaOpen">🛒 Vedi spesa</button></div>' : ''));
+    if (it.nochk){ h += '<div class="chk nochk'+(it.hl ? ' hl' : '')+'"><div class="t">'+esc(it.text)+weekCountBar(weekCount(it, ws), it.sog) + weekTotalBar(it) + (it.vsp ? '<div><button class="act wk on" style="margin-top:6px" data-a="spesaOpen">🛒 Vedi spesa</button></div>' : '')+'</div><button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button></div>'; return; }
+    h += chkRow(done.has('fix|'+it.text), 'data-a="weekChk" data-k="fix" data-i="'+i+'"', it.text, (it.alt ? '<span class="alt">ogni 2 sett.</span>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button>', '', it.hl ? 'hl' : '', weekCountBar(weekCount(it, ws), it.sog) + weekTotalBar(it) + (it.vsp ? '<div><button class="act wk on" style="margin-top:6px" data-a="spesaOpen">🛒 Vedi spesa</button></div>' : ''));
   });
   closeBox();
   if (w.fixed.length && !fixedV.length) h += '<div class="help">Questa settimana nessun impegno fisso.</div>';
@@ -1011,6 +1017,7 @@ function renderWeek(){
   h += '<div class="help" style="margin-top:10px">Restano qui (anche quelli fatti, barrati) finché non li togli tu con “Pulisci fatti”. Quelli delle settimane passate si vedono anche in questa settimana. Puoi aggiungere impegni anche in settimane future: scorri con le frecce in alto.</div><div class="row-btns"><button class="pill ghost" data-a="cleanDone">🧹 Pulisci fatti</button></div>';
   return h;
 }
+const CAT_PAL = [['#E3F5EA','#1E7A45'],['#E6F0FC','#1F5FA8'],['#FFF0DF','#A85400'],['#F3E8FD','#6D28D9'],['#FDE7EC','#B4234A'],['#E0F4F4','#0B6F6F'],['#FEF6D8','#8A6100'],['#EAEFFB','#3B4BA8'],['#EEF7DD','#4D7A0F'],['#F5EDE6','#7A4A26'],['#FCE9F8','#9D1F86'],['#E8F1F2','#2F5D66']];
 /* altri impegni della settimana: raggruppati per sezione, con il nome della sezione nel quadratino */
 function weekOthers(){
   const all = cats(); const pos = id => { const k = all.findIndex(c => c.id === id); return k < 0 ? 999 : k; };
@@ -1020,7 +1027,8 @@ function weekOthers(){
   ts.forEach(t => {
     const c = all.find(x => x.id === t.cat);
     const sub = dlLabel(t.fromId ? S.c.tasks[t.fromId] : t, false);
-    h += chkRow(t.done, 'data-a="taskChk" data-id="'+t.id+'"', t.text, '<span class="act wk on wsecl">'+esc(c ? c.name : 'Solo settimana')+'</span><button class="x" data-a="taskEdit" data-id="'+t.id+'" aria-label="Modifica">'+I.dots+'</button>', '', '', sub);
+    const pc = c ? CAT_PAL[pos(t.cat) % CAT_PAL.length] : ['#EEF2F5','#55707C'];
+    h += chkRow(t.done, 'data-a="taskChk" data-id="'+t.id+'"', t.text, '<span class="act wk on wsecl" style="background:'+pc[0]+';color:'+pc[1]+'">'+esc(c ? c.name : 'Solo settimana')+'</span><button class="x" data-a="taskEdit" data-id="'+t.id+'" aria-label="Modifica">'+I.dots+'</button>', '', '', sub);
   });
   h += '<form class="add" data-f="taskAdd" data-cat="" data-scope="week"><input name="t" placeholder="Aggiungi impegno qui sotto…" autocomplete="off" data-focus="add-week-only"><button aria-label="Aggiungi impegno">'+I.plus+'</button></form>';
   return h + '</div>';
@@ -1508,7 +1516,7 @@ function renderStOggi(){
   }
   const bl = day.blocchi || [];
   const sb = bl.filter(b => !b._f && (b.tipo === 'teoria' || b.tipo === 'esercizi' || b.tipo === 'lezione' || b.tipo === 'ripasso' || b.tipo === 'gruppo' || b.tipo === 'recupero'));
-  h += progress(sb.filter(b => b.done).length, sb.length) + '</div>';
+  h += '</div>'; /* niente barra: nello studio non si spunta (17/12) */
   if (day.nota) h += '<div class="banner"><span class="em">📌</span><div class="tx">'+esc(day.nota)+'</div></div>';
   if (day.obiettivo_minimo) h += '<div class="card st-goal"><b>🎯 Obiettivo minimo</b><div>'+esc(day.obiettivo_minimo)+'</div><div class="help" style="margin:6px 0 0">Se arrivi almeno qui, la giornata è buona anche se non hai finito tutto.</div></div>';
   if (!day.real && d >= today()) h += '<div class="help" style="margin:0 2px 10px">ℹ️ Questa è la versione del piano generale. La mattina, quando arriva il messaggio, Claude la aggiorna in base ai tuoi report.</div>';

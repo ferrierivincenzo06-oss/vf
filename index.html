@@ -1359,12 +1359,12 @@ function essRow(x){
 function renderEssenziali(){
   const E = Object.assign({}, ESS_DEF, page('essenziali'));
   let h = '<div class="page-h"><h1>Essenziali</h1></div>';
-  h += '<div class="card"><h3>📱 Accessori</h3>'+E.accessori.map(essRow).join('')+'</div>';
-  const grp = (t, xs) => '<div class="ess-grp"><div class="ess-sub">'+t+'</div>'+(xs || []).map(essRow).join('')+'</div>';
+  const grp = (t, xs) => '<div class="ess-grp">'+(t ? '<div class="ess-sub">'+t+'</div>' : '')+(xs || []).map(essRow).join('')+'</div>';
+  h += '<div class="card"><h3>📱 Accessori</h3>'+grp('', E.accessori)+'</div>';
   h += '<div class="card"><h3>🌟 Cura di me</h3>'+grp('💇 Capelli', E.capelli)+grp('🧴 Corpo', E.corpo)+grp('🪒 Barba', E.barba)+grp('🦷 Denti', E.denti);
   h += '<button class="bigb" style="margin-top:10px" data-a="essNote"><span>📝 '+(S.essNote ? 'Chiudi altre note' : 'Apri altre note')+'</span>'+(S.essNote ? I.up : I.chev)+'</button>';
   if (S.essNote) h += '<div class="ess-note">'+E.note.map(g => '<div class="ess-sub">'+esc(g.t)+'</div>'+g.v.map(v => '<div class="st-li">'+esc(v)+'</div>').join('')).join('')+'</div>';
-  h += '</div><div class="card"><h3>💪 Fisico</h3>'+(E.fisico || []).map(essRow).join('')+'</div>';
+  h += '</div><div class="card"><h3>💪 Fisico</h3>'+grp('', E.fisico)+'</div>';
   h += '<div class="help"><span class="ess-b ess-spesa" style="padding:2px 7px">🛒 Supermercato</span> e <span class="ess-b ess-online" style="padding:2px 7px">📦 Spesa online</span> vanno in Spesa (barra laterale → Settimana → Vedi spesa). <span class="ess-b ess-comprare" style="padding:2px 7px">🛍️ Cose da comprare</span> va in Personali → Cose da comprare.</div>';
   return h;
 }

@@ -1038,13 +1038,12 @@ function catProgBar(pg){
 }
 function catBlocks(list, scope){
   const rows = list.map(c => { const ts = tasksOf(scope, c.id); return {c, ts, open: ts.filter(t => !t.done).length}; });
-  const pin = r => (r.c.id === 'studio') ? 1 : 0;
-  rows.sort((a,b) => pin(b) - pin(a) || b.open - a.open || b.ts.length - a.ts.length);
+  rows.sort((a,b) => b.open - a.open || b.ts.length - a.ts.length);
   const max = Math.max(1, ...rows.map(r => r.open));
   return rows.map(({c, ts, open}) => {
     const key = scope+':'+c.id; const isOpen = !!S.openCat[key]; const col = catColor(c.id);
     const isSt = c.id === 'studio';
-    let h = '<div class="cat'+(isOpen?' open':'')+(open?'':' zero')+(isSt?' has-go':'')+'"><button class="cat-h" data-a="catToggle" data-k="'+esc(key)+'"><span class="ring">'+ring(open/max, col, 38, open, '#E8F2F5')+'</span><span class="nm">'+esc(c.name)+(isSt ? '<span class="pin" title="Fissato in alto">'+I.pin+'</span>' : '')+'</span><span class="ct">'+(ts.length ? (ts.length-open)+'/'+ts.length : '')+'</span><span class="chev">'+I.chev+'</span></button>'+(isSt ? '<button class="stgo cat-go" data-a="goStudio" aria-label="Apri la sezione Studio">'+I.book+'Apri</button>' : '');
+    let h = '<div class="cat'+(isOpen?' open':'')+(open?'':' zero')+(isSt?' has-go':'')+'"><button class="cat-h" data-a="catToggle" data-k="'+esc(key)+'"><span class="ring">'+ring(open/max, col, 38, open, '#E8F2F5')+'</span><span class="nm">'+esc(c.name)+'</span><span class="ct">'+(ts.length ? (ts.length-open)+'/'+ts.length : '')+'</span><span class="chev">'+I.chev+'</span></button>'+(isSt ? '<button class="stgo cat-go" data-a="goStudio" aria-label="Apri la sezione Studio">'+I.book+'Apri</button>' : '');
     if (scope === 'list' && c.prog) h += catProgBar(c.prog);
     if (isOpen){
       h += '<div class="cat-b">';

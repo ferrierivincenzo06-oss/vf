@@ -1797,7 +1797,6 @@ function sheetTask(id){
   const isSpesa = (cats().find(c => c.id === t.cat) || {}).kind === 'spesa';
   if (t.scope === 'list' && !isSpesa){
     b += '<div style="display:flex;gap:10px"><div style="flex:1"><label class="lb">Inizio</label><input type="date" class="field" style="width:100%" id="taskStart" value="'+esc(t.start || '')+'"></div><div style="flex:1"><label class="lb">Scadenza</label><input type="date" class="field" style="width:100%" id="taskDue" value="'+esc(t.due || '')+'"></div></div>';
-    b += '<label class="lb">Nome corto nel calendario</label><input class="field" style="width:100%" id="taskShort" value="'+esc(t.short || '')+'" placeholder="es. Alchimista">';
     b += '<div class="help">Lascia vuoto quello che non sai. Nel calendario il giorno di inizio ha una X verde sottile e quello di scadenza una X rossa; dentro il giorno c’è scritto cosa inizia o finisce.</div>';
   }
   b += '<div class="btns"><button class="pill danger" data-a="taskDel" data-id="'+id+'">Elimina</button><button class="pill" data-a="taskSave" data-id="'+id+'">Salva</button></div>';
@@ -2000,7 +1999,7 @@ const A = {
   wkMonToday(){ S.wkMonth = ym(today()); render(true); },
   taskEdit(el){ openSheet({type:'task', id:el.dataset.id}); },
   weekSec(el){ S.weekSec = S.weekSec || {}; S.weekSec[el.dataset.id] = !S.weekSec[el.dataset.id]; render(true); },
-  taskSave(el){ const id = el.dataset.id; const t = S.c.tasks[id]; const text = $('taskText').value.trim(); if (!t || !text) return; const nt = Object.assign({}, t, {text, cat:$('taskCat').value}); if ($('taskDue')){ ['start','due','short'].forEach(k => { const v = $('task'+k[0].toUpperCase()+k.slice(1)).value.trim(); if (v) nt[k] = v; else delete nt[k]; }); } put('tasks/'+id, nt); closeSheet(); render(true); },
+  taskSave(el){ const id = el.dataset.id; const t = S.c.tasks[id]; const text = $('taskText').value.trim(); if (!t || !text) return; const nt = Object.assign({}, t, {text, cat:$('taskCat').value}); if ($('taskDue')){ ['start','due'].forEach(k => { const v = $('task'+k[0].toUpperCase()+k.slice(1)).value.trim(); if (v) nt[k] = v; else delete nt[k]; }); } put('tasks/'+id, nt); closeSheet(); render(true); },
   taskDel(el){ del('tasks/'+el.dataset.id); closeSheet(); render(true); },
   catEdit(el){ openSheet({type:'cat', id:el.dataset.id}); },
   catSave(el){ const name = $('catName').value.trim(); if (!name) return; putCfg({cats: cats().map(c => c.id === el.dataset.id ? Object.assign({}, c, {name}) : c)}); closeSheet(); render(true); },

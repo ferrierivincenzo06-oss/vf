@@ -1268,6 +1268,25 @@ function sheetToWeeks(id){
   b += '<div class="btns"><button class="pill" data-a="sheetClose">Fatto</button></div>';
   return sheetFrame('Aggiungi alle settimane', esc(t.text), b);
 }
+/* dubbi aperti di una materia (col studio_dubbi), ordinati per lezione e data */
+function stDubbi(mat){
+  const lz = d => { const m = String(d.lezione || '').match(/\d+/); return m ? +m[0] : 999; };
+  return Object.entries(S.c.studio_dubbi || {}).map(([id, d]) => Object.assign({id}, d))
+    .filter(d => d.stato !== 'chiuso' && String(d.materia || '').toLowerCase() === String(mat || '').toLowerCase())
+    .sort((a, b) => lz(a) - lz(b) || String(a.data || '').localeCompare(String(b.data || '')));
+}
+function sheetDubbi(mat){
+  const ds = stDubbi(mat);
+  let b = '<div class="help" style="margin-top:0">I dubbi da risolvere nella seconda passata. Quando me li scrivi nel report li aggiungo qui io.</div>';
+  if (!ds.length) b += '<div class="empty">Nessun dubbio aperto 🎉</div>';
+  let lz = null;
+  ds.forEach(d => {
+    const L = d.lezione ? 'Lezione '+String(d.lezione).replace(/^lezione\s*/i, '') : 'Altro';
+    if (L !== lz){ lz = L; b += '<div class="ess-sub">'+esc(L)+'</div>'; }
+    b += '<div class="st-li" style="padding:6px 0;border-bottom:1px solid #EEF5F7">❓ '+esc(d.testo || '')+(d.spiegazione ? '<div class="help" style="margin:3px 0 0">'+esc(d.spiegazione)+'</div>' : '')+'</div>';
+  });
+  return sheetFrame('❓ Dubbi · '+esc(mat), '', b);
+}
 function sheetDpLog(id){
   const d = (page('soldi').dispo || []).find(x => x.id === id); if (!d) return '';
   const m = S.dpLogM || ym(today());
@@ -1564,7 +1583,7 @@ function renderStEsame(){
     h += '<div class="card" style="border-top:5px solid '+c+'"><h3 style="align-items:flex-start"><span class="st-mh">'+(m.fisso ? '<span title="Fissata in alto">📌</span>' : '')+stTag(m.nome || '', m.c)+(m.nota ? '<span class="nt">'+esc(m.nota)+'</span>' : '')+'</span><span class="sub st-sesw">'+(m.sessione ? '<span class="st-ses" style="--sc:'+c+'">🗓 '+esc(m.sessione)+'</span>' : '')+(ps.length ? '<span>'+ps.filter(x => x.done).length+'/'+ps.length+'</span>' : '')+'</span></h3>';
     /* la riga con le date d'esame è stata tolta (16/12): la sessione è già scritta in alto a destra */
     let fz = null;
-    ps.forEach((x, pi) => { const at = 'data-a="esChk" data-m="'+mi+'" data-p="'+pi+'"'; if (x.fase && x.fase !== fz){ fz = x.fase; h += '<div class="st-fz" style="--fc:'+c+'">'+esc(x.fase)+'</div>'; } h += '<div class="chk'+(x.done ? ' done' : '')+'"><button class="box" '+at+' aria-label="Spunta">'+I.check+'</button><div class="t" '+at+'>'+(x.q ? '<span class="st-q2">'+esc(x.q)+'</span><br>' : '')+esc((pi+1)+'. '+(x.t || ''))+'</div></div>'; });
+    ps.forEach((x, pi) => { const at = 'data-a="esChk" data-m="'+mi+'" data-p="'+pi+'"'; if (x.fase && x.fase !== fz){ fz = x.fase; h += '<div class="st-fz" style="--fc:'+c+'">'+esc(x.fase)+'</div>'; } h += '<div class="chk'+(x.done ? ' done' : '')+'"><button class="box" '+at+' aria-label="Spunta">'+I.check+'</button><div class="t" '+at+'>'+(x.q ? '<span class="st-q2">'+esc(x.q)+'</span><br>' : '')+esc((pi+1)+'. '+(x.t || ''))+'</div></div>'; if (x.dubbi){ const nD = stDubbi(m.nome).length; h += '<div style="margin:-2px 0 8px 34px"><button class="act wk on" data-a="dubbiOpen" data-m="'+esc(m.nome || '')+'">❓ Vedi i dubbi ('+nD+')</button></div>'; } });
     h += '</div>';
   });
   return h;
@@ -1626,6 +1645,7 @@ function renderSheet(force){
   else if (s.type === 'soldiEdit') html = sheetSoldi();
   else if (s.type === 'dispo') html = sheetDispo(s.id);
   else if (s.type === 'dpLog') html = sheetDpLog(s.id);
+  else if (s.type === 'dubbi') html = sheetDubbi(s.id);
   else if (s.type === 'dpChart') html = sheetDpChart(s.id);
   else if (s.type === 'task') html = sheetTask(s.id);
   else if (s.type === 'cat') html = sheetCat(s.id);
@@ -2078,6 +2098,7 @@ const A = {
   dpNext(el){ S.dpMonth = S.dpMonth || {}; const id = el.dataset.id; const [y, mm] = (S.dpMonth[id] || ym(today())).split('-').map(Number); S.dpMonth[id] = ym(ymd(new Date(y, mm, 1))); render(true); },
   dpNow(el){ if (S.dpMonth) delete S.dpMonth[el.dataset.id]; render(true); },
   dpChart(el){ openSheet({type:'dpChart', id:el.dataset.id}); },
+  dubbiOpen(el){ openSheet({type:'dubbi', id:el.dataset.m}); },
   dpLog(el){ S.dpLogM = el.dataset.m || ym(today()); openSheet({type:'dpLog', id:el.dataset.id}); },
   dpLogPrev(){ const [y,m] = (S.dpLogM || ym(today())).split('-').map(Number); S.dpLogM = ym(ymd(new Date(y, m-2, 1))); render(true); },
   dpLogNext(){ const [y,m] = (S.dpLogM || ym(today())).split('-').map(Number); S.dpLogM = ym(ymd(new Date(y, m, 1))); render(true); },
@@ -2358,6 +2379,8 @@ async function init(){
   try { S.dl = window.claude ? await window.claude.use('downloads') : null; } catch(e){ S.dl = null; }
   if (!db){ clearTimeout(slow); S.status = 'nodb'; render(true); return; }
   S.db = db;
+  S.c.studio_dubbi = S.c.studio_dubbi || {};
+  db.collection('studio_dubbi').onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { m[d.id] = d.data(); }); S.c.studio_dubbi = m; render(); }, err => console.error(err));
   COLS.forEach(c => {
     db.collection(c).onSnapshot(snap => {
       const m = {}; snap.docs.forEach(d => { m[d.id] = d.data(); }); S.c[c] = m;

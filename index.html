@@ -1280,9 +1280,11 @@ function sheetToWeeks(id){
 /* dubbi aperti di una materia (col studio_dubbi), ordinati per lezione e data */
 function stDubbi(mat){
   const lz = d => { const m = String(d.lezione || '').match(/\d+/); return m ? +m[0] : 999; };
+  /* ordine per sezione: "sez. 5.2" → 5.02 (senza sezione in fondo) */
+  const sz = d => { const m = String(d.testo || '').match(/sez\.?\s*(\d+)(?:\.(\d+))?/i); return m ? +m[1] + (m[2] ? +m[2] / 100 : 0) : 999; };
   return Object.entries(S.c.studio_dubbi || {}).map(([id, d]) => Object.assign({id}, d))
     .filter(d => d.stato !== 'chiuso' && String(d.materia || '').toLowerCase() === String(mat || '').toLowerCase())
-    .sort((a, b) => lz(a) - lz(b) || String(a.data || '').localeCompare(String(b.data || '')));
+    .sort((a, b) => lz(a) - lz(b) || sz(a) - sz(b) || String(a.data || '').localeCompare(String(b.data || '')));
 }
 function sheetDubbi(mat){
   const ds = stDubbi(mat);

@@ -1794,7 +1794,8 @@ function sheetTask(id){
   const t = S.c.tasks[id]; if (!t) return '';
   let b = '<label class="lb">Impegno</label><input class="field" style="width:100%" id="taskText" value="'+esc(t.text)+'" data-focus="taskText">';
   b += '<label class="lb">Categoria</label><select class="field" id="taskCat">'+catOptions(t.cat, t.scope)+'</select>';
-  if (t.scope === 'list'){
+  const isSpesa = (cats().find(c => c.id === t.cat) || {}).kind === 'spesa';
+  if (t.scope === 'list' && !isSpesa){
     b += '<div style="display:flex;gap:10px"><div style="flex:1"><label class="lb">Inizio</label><input type="date" class="field" style="width:100%" id="taskStart" value="'+esc(t.start || '')+'"></div><div style="flex:1"><label class="lb">Scadenza</label><input type="date" class="field" style="width:100%" id="taskDue" value="'+esc(t.due || '')+'"></div></div>';
     b += '<label class="lb">Nome corto nel calendario</label><input class="field" style="width:100%" id="taskShort" value="'+esc(t.short || '')+'" placeholder="es. Alchimista">';
     b += '<div class="help">Lascia vuoto quello che non sai. Nel calendario il giorno di inizio ha una X verde sottile e quello di scadenza una X rossa; dentro il giorno c’è scritto cosa inizia o finisce.</div>';

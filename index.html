@@ -1863,7 +1863,12 @@ function sheetTask(id){
     b += '<div style="display:flex;gap:10px"><div style="flex:1"><label class="lb">Inizio</label><input type="date" class="field" style="width:100%" id="taskStart" value="'+esc(t.start || '')+'"></div><div style="flex:1"><label class="lb">Scadenza</label><input type="date" class="field" style="width:100%" id="taskDue" value="'+esc(t.due || '')+'"></div></div>';
     b += '<div class="help">Lascia vuoto quello che non sai. Nel calendario il giorno di inizio ha una X verde sottile e quello di scadenza una X rossa; dentro il giorno c’è scritto cosa inizia o finisce.</div>';
   }
-  b += '<div class="btns"><button class="pill danger" data-a="taskDel" data-id="'+id+'">Elimina</button><button class="pill" data-a="taskSave" data-id="'+id+'">Salva</button></div>';
+  /* copia in Settimana di un impegno di Personali/Progetti: niente "Elimina", la si toglie solo dalla settimana (l'originale resta) */
+  const orig = t.scope === 'week' && t.fromId ? S.c.tasks[t.fromId] : null;
+  const oc = orig ? cats().find(c => c.id === orig.cat) : null;
+  const back = orig ? '<button class="pill ghost" data-a="taskDel" data-id="'+id+'">↩ Torna in '+(oc && oc.kind === 'proj' ? 'Progetti' : 'Personali')+'</button>' : '<button class="pill danger" data-a="taskDel" data-id="'+id+'">Elimina</button>';
+  if (orig) b += '<div class="help" style="margin:2px 0 8px">“Torna in …” lo toglie solo da questa settimana: in '+(oc && oc.kind === 'proj' ? 'Progetti' : 'Personali')+(oc ? ' → '+esc(oc.name) : '')+' resta com\'è.</div>';
+  b += '<div class="btns">'+back+'<button class="pill" data-a="taskSave" data-id="'+id+'">Salva</button></div>';
   return sheetFrame('Impegno', '', b);
 }
 function sheetCat(id){

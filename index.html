@@ -182,8 +182,13 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .ess-r{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #EEF5F7}
 .ess-r:first-of-type{border-top:0}
 .ess-r .nm{flex:1;font-weight:600}
-.ess-r{flex-wrap:wrap}
+.ess-r{flex-wrap:nowrap}
+.ess-r .nm{min-width:0}
 .ess-r .act{font-size:11.5px;white-space:nowrap;margin-left:auto}
+.ess-b{margin-left:auto;font-size:11.5px;font-weight:700;white-space:nowrap;padding:6px 10px;border-radius:9px;border:1px solid transparent}
+.ess-spesa{background:#E3F5EA;color:#1E7A45;border-color:#B9E3C8}
+.ess-online{background:#E6F0FC;color:#1F5FA8;border-color:#BCD5F3}
+.ess-comprare{background:#FFF0DF;color:#A85400;border-color:#F6CF9F}
 .ess-sub{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:10px 0 2px}
 .ess-note .ess-sub{margin-top:8px}
 .scrim{position:fixed;inset:0;background:rgba(10,40,55,.28);z-index:35;opacity:0;pointer-events:none;transition:opacity .25s}
@@ -1238,8 +1243,8 @@ function renderAlimentazione(p){
   const list = p.shopping || []; const sel = S.shopSel || (S.shopSel = new Set());
   if (list.length){
     h += '<div class="sec-t">🛒 Spesa della settimana</div><div class="card shop"><h3>Lista</h3>';
-    list.forEach(x => { const text = x.qty ? x.text+' – '+x.qty : x.text; h += '<div class="ess-r"><span class="nm">'+esc(x.text)+(x.qty ? ' <span class="q">'+esc(x.qty)+'</span>' : '')+'</span><button class="act wk" data-a="essAdd" data-t="'+esc(text)+'" data-d="spesa">+ Aggiungi a spesa (supermercato)</button></div>'; });
-    h += '<div class="help">Le voci vanno nella lista Spesa → Supermercato (barra laterale → Settimana → Vedi spesa).</div></div>';
+    list.forEach(x => { const text = x.qty ? x.text+' – '+x.qty : x.text; h += '<div class="ess-r"><span class="nm">'+esc(x.text)+(x.qty ? ' <span class="q">'+esc(x.qty)+'</span>' : '')+'</span><button class="ess-b ess-spesa" data-a="essAdd" data-t="'+esc(text)+'" data-d="spesa">+ 🛒 Supermercato</button></div>'; });
+    h += '<div class="help">Tocca <b>+ 🛒 Supermercato</b>: la voce va nella lista Spesa → Supermercato (barra laterale → Settimana → Vedi spesa).</div></div>';
   }
   (p.blocks || []).forEach(b => { h += '<div class="card"><h3>'+esc(b.title)+'</h3>' + (b.rows || []).map(r => '<div class="kv"><div class="k">'+esc(r[0])+'</div><div class="v">'+esc(r[1])+'</div></div>').join('') + '</div>'; });
   return h;
@@ -1344,10 +1349,10 @@ const ESS_DEF = {
   fisico:[{t:'Creatina',d:'online'},{t:'Proteine',d:'online'}],
   note:[{t:'Ogni 2 settimane',v:['Taglio capelli','Peli intimo, petto e addome']},{t:'Ogni 6 mesi',v:['Pulizia denti','Peli gambe']},{t:'Quando serve',v:['Sbiancamento denti in giornata']}]
 };
-const ESS_LBL = {spesa:'+ Aggiungi a spesa (supermercato)', online:'+ Aggiungi a spesa (online)', comprare:'+ Aggiungi a cose da comprare'};
+const ESS_LBL = {spesa:'+ 🛒 Supermercato', online:'+ 📦 Spesa online', comprare:'+ 🛍️ Cose da comprare'};
 const ESS_CAT = {spesa:'Spesa → Supermercato', online:'Spesa → Spesa online', comprare:'Personali → Cose da comprare'};
 function essRow(x){
-  return '<div class="ess-r"><span class="nm">'+esc(x.t)+'</span><button class="act wk" data-a="essAdd" data-t="'+esc(x.t)+'" data-d="'+x.d+'">'+ESS_LBL[x.d]+'</button></div>';
+  return '<div class="ess-r"><span class="nm">'+esc(x.t)+'</span><button class="ess-b ess-'+x.d+'" data-a="essAdd" data-t="'+esc(x.t)+'" data-d="'+x.d+'">'+ESS_LBL[x.d]+'</button></div>';
 }
 function renderEssenziali(){
   const E = Object.assign({}, ESS_DEF, page('essenziali'));
@@ -1357,7 +1362,7 @@ function renderEssenziali(){
   h += '<button class="bigb" style="margin-top:10px" data-a="essNote"><span>📝 '+(S.essNote ? 'Chiudi altre note' : 'Apri altre note')+'</span>'+(S.essNote ? I.up : I.chev)+'</button>';
   if (S.essNote) h += '<div class="ess-note">'+E.note.map(g => '<div class="ess-sub">'+esc(g.t)+'</div>'+g.v.map(v => '<div class="st-li">'+esc(v)+'</div>').join('')).join('')+'</div>';
   h += '</div><div class="card"><h3>💪 Fisico</h3>'+(E.fisico || []).map(essRow).join('')+'</div>';
-  h += '<div class="help">“Aggiungi a spesa” manda la voce in Spesa (barra laterale → Settimana → Vedi spesa): supermercato oppure online. “Aggiungi a cose da comprare” la manda in Personali → Cose da comprare.</div>';
+  h += '<div class="help"><span class="ess-b ess-spesa" style="padding:2px 7px">🛒 Supermercato</span> e <span class="ess-b ess-online" style="padding:2px 7px">📦 Spesa online</span> vanno in Spesa (barra laterale → Settimana → Vedi spesa). <span class="ess-b ess-comprare" style="padding:2px 7px">🛍️ Cose da comprare</span> va in Personali → Cose da comprare.</div>';
   return h;
 }
 function renderNotesPanel(){

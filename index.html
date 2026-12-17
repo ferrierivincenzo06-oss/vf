@@ -287,6 +287,8 @@ body.tdrag *{cursor:grabbing!important}
 .cat.open .chev{transform:rotate(90deg)}
 .cat-b{padding:0 12px 12px}
 .cat.zero .cat-h .nm{color:var(--muted)}
+.cat.gt{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.cat.gb{border-top-left-radius:0;border-top-right-radius:0;border-top:1px solid var(--line)}
 .ring{flex:none;position:relative;width:38px;height:38px;display:grid;place-items:center}
 .ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .ring b{font-size:12px;font-weight:800;position:relative}
@@ -1039,11 +1041,13 @@ function catProgBar(pg){
 function catBlocks(list, scope){
   const rows = list.map(c => { const ts = tasksOf(scope, c.id); return {c, ts, open: ts.filter(t => !t.done).length}; });
   rows.sort((a,b) => b.open - a.open || b.ts.length - a.ts.length);
+  /* coppie sempre attaccate (la seconda va subito dopo la prima, nel posto di quella che viene prima) */
+  [['mastermind','finanza']].forEach(([x, y]) => { const ix = rows.findIndex(r => r.c.id === x), iy = rows.findIndex(r => r.c.id === y); if (ix < 0 || iy < 0) return; const pair = [rows[ix], rows[iy]]; const at = Math.min(ix, iy); rows.splice(Math.max(ix, iy), 1); rows.splice(Math.min(ix, iy), 1); rows.splice(at, 0, ...pair); pair[0].glue = 'gt'; pair[1].glue = 'gb'; });
   const max = Math.max(1, ...rows.map(r => r.open));
-  return rows.map(({c, ts, open}) => {
+  return rows.map(({c, ts, open, glue}) => {
     const key = scope+':'+c.id; const isOpen = !!S.openCat[key]; const col = catColor(c.id);
     const isSt = c.id === 'studio';
-    let h = '<div class="cat'+(isOpen?' open':'')+(open?'':' zero')+(isSt?' has-go':'')+'"><button class="cat-h" data-a="catToggle" data-k="'+esc(key)+'"><span class="ring">'+ring(open/max, col, 38, open, '#E8F2F5')+'</span><span class="nm">'+esc(c.name)+'</span><span class="ct">'+(ts.length ? (ts.length-open)+'/'+ts.length : '')+'</span><span class="chev">'+I.chev+'</span></button>'+(isSt ? '<button class="stgo cat-go" data-a="goStudio" aria-label="Apri la sezione Studio">'+I.book+'Apri</button>' : '');
+    let h = '<div class="cat'+(isOpen?' open':'')+(open?'':' zero')+(isSt?' has-go':'')+(glue?' '+glue:'')+'"><button class="cat-h" data-a="catToggle" data-k="'+esc(key)+'"><span class="ring">'+ring(open/max, col, 38, open, '#E8F2F5')+'</span><span class="nm">'+esc(c.name)+'</span><span class="ct">'+(ts.length ? (ts.length-open)+'/'+ts.length : '')+'</span><span class="chev">'+I.chev+'</span></button>'+(isSt ? '<button class="stgo cat-go" data-a="goStudio" aria-label="Apri la sezione Studio">'+I.book+'Apri</button>' : '');
     if (scope === 'list' && c.prog) h += catProgBar(c.prog);
     if (isOpen){
       h += '<div class="cat-b">';

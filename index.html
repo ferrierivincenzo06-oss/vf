@@ -75,7 +75,7 @@ input,textarea,select{font:inherit;color:inherit}
 .ibtn.on{background:var(--violet);color:#fff}
 .ibtn .badge{position:absolute;top:5px;right:5px;width:11px;height:11px;border-radius:50%;background:#10B981;border:2px solid #fff}
 .ibtn .badge.warn{background:#F97316;box-shadow:0 0 0 3px rgba(249,115,22,.25)}
-.money-b{background:#F2C894;font-size:22px}
+.cal-h .ibtn.money-b,.money-b{background:#F2C894;font-size:19px}
 .money-b .mk{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900;color:#fff;border:2px solid #fff;line-height:1}
 .money-b .mk.ok{background:#10B981}
 .money-b .mk.no{background:#EF4444}
@@ -96,7 +96,11 @@ body.bshow .main{padding-bottom:calc(180px + var(--sb))}
 .cal{background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:14px 10px 10px;display:flex;flex-direction:column;min-height:calc(100dvh - 190px)}
 .cal-h{display:flex;align-items:center;gap:6px;padding:0 4px 10px}
 .cal-h h2{flex:1;margin:0;font-size:21px;font-weight:800;text-transform:capitalize}
-.cal-h .ibtn{width:36px;height:36px;border-radius:12px;box-shadow:none;background:var(--soft)}
+.cal-h .ibtn{width:36px;height:36px;border-radius:12px;box-shadow:none;background:var(--soft);flex:none}
+.cal-h{gap:5px}
+.cal-h.off{gap:4px;padding:0 0 10px}
+.cal-h.off .ibtn{width:32px;height:32px;border-radius:10px}
+.cal-h.off .money-b{font-size:17px}
 .cal-h .today-b{font-size:12.5px;font-weight:700;color:var(--violet);background:var(--soft);padding:8px 12px;border-radius:12px}
 .wd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);padding-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
 .grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:minmax(58px,1fr);gap:0;border-top:1px solid #EAF0F2;border-left:1px solid #EAF0F2;border-radius:14px;overflow:hidden}
@@ -579,7 +583,6 @@ select.field{width:100%;appearance:none}
 <div class="app">
   <header class="top">
     <button class="ibtn" id="leftBtn" data-a="left" aria-label="Menu"></button>
-    <button class="ibtn money-b" id="moneyBtn" data-a="nav" data-v="soldi" aria-label="Soldi: da fare questo mese"></button>
     <div class="logo">VF</div>
     <button class="ibtn" id="noteBtn" data-a="notesPanel" aria-label="Altre note"></button>
     <button class="ibtn" id="setBtn" data-a="settings" aria-label="Impostazioni"></button>
@@ -890,10 +893,6 @@ function render(force){
   $('noteBtn').innerHTML = I.plus; $('noteBtn').classList.toggle('on', !!S.notesP);
   $('rside').classList.toggle('open', !!S.notesP); $('rscrim').classList.toggle('show', !!S.notesP);
   if (S.notesP){ const rh = renderNotesPanel(); if (rh !== S.lastRS && (force || !isTyping($('rsideIn')))){ $('rsideIn').innerHTML = rh; S.lastRS = rh; } }
-  { const p = page('soldi'); const mon = p.monthly || []; const ch = new Set((p.checks || {})[ym(today())] || []);
-    const nd = mon.filter(x => ch.has(x.id)).length; const all = mon.length > 0 && nd === mon.length;
-    $('moneyBtn').innerHTML = '💰' + (S.status === 'ok' ? '<span class="mk '+(all ? 'ok">✓' : 'no">✕')+'</span>' : '');
-    $('moneyBtn').title = all ? 'Soldi: tutto fatto questo mese' : 'Soldi: '+nd+' su '+mon.length+' fatti questo mese'; }
   $('setBtn').innerHTML = I.dots + (S.status === 'ok' ? '<span class="badge'+((needsBackup() || needsCleanup() || needsMoney()) ? ' warn' : '')+'"></span>' : '');
   const showSide = S.view === 'tempo' && S.side;
   $('side').classList.toggle('open', showSide);
@@ -951,8 +950,9 @@ function renderCalendar(){
   const dim = new Date(y, m, 0).getDate(); const cells = Math.ceil((off+dim)/7)*7;
   const t = today();
   const title = first.toLocaleDateString('it-IT', {month:'long', year:'numeric'});
-  h += '<div class="cal"><div class="cal-h"><h2'+(S.month !== ym(t) ? ' style="white-space:nowrap;font-size:19px"' : '')+'>'+esc(title)+'</h2>' +
-    (S.month !== ym(t) ? '<button class="mini" data-a="calToday" style="white-space:nowrap;padding:6px 2px;font-size:13px">↩ Questo mese</button>' : '') +
+  h += '<div class="cal"><div class="cal-h'+(S.month !== ym(t) ? ' off' : '')+'"><h2'+(S.month !== ym(t) ? ' style="white-space:nowrap;font-size:16px"' : '')+'>'+esc(title)+'</h2>' +
+    (S.month !== ym(t) ? '<button class="mini" data-a="calToday" style="white-space:nowrap;padding:6px 0;font-size:12px">↩ Questo mese</button>' : '') +
+    moneyBox(S.month) +
     '<button class="ibtn" data-a="calPrev" aria-label="Mese precedente">'+I.left+'</button><button class="ibtn" data-a="calNext" aria-label="Mese successivo">'+I.right+'</button></div>' +
     '<div class="wd">'+['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(d => '<div>'+d+'</div>').join('')+'</div><div class="grid">';
   for (let i = 0; i < cells; i++){
@@ -1109,6 +1109,12 @@ function editableCard(key, title, body){
     return '<div class="card"><h3>'+esc(title)+'</h3><textarea class="field" id="pageText" data-focus="page-'+key+'">'+esc(body||'')+'</textarea><div class="help">Una riga che finisce con “:” diventa un titolo, una riga che inizia con “-” diventa un punto elenco.</div><div class="btns"><button class="pill ghost" data-a="pageCancel">Annulla</button><button class="pill" data-a="pageSave" data-k="'+key+'">Salva</button></div></div>';
   }
   return '<div class="card"><h3>'+esc(title)+'<span class="sub"><button class="mini" data-a="pageEdit" data-k="'+key+'">Modifica</button></span></h3>'+richText(body)+'</div>';
+}
+/* borsa dei soldi nel riquadro del mese: ✓ verde se in Soldi → "Da fare questo mese" sono spuntate tutte le voci di quel mese, ✕ rossa se no */
+function moneyBox(mk){
+  const p = page('soldi'); const mon = p.monthly || []; const ch = new Set((p.checks || {})[mk] || []);
+  const nd = mon.filter(x => ch.has(x.id)).length; const all = mon.length > 0 && nd === mon.length;
+  return '<button class="ibtn money-b" data-a="nav" data-v="soldi" title="'+(all ? 'Soldi: tutto fatto in questo mese' : 'Soldi: '+nd+' su '+mon.length+' fatti in questo mese')+'" aria-label="Soldi del mese">💰<span class="mk '+(all ? 'ok">✓' : 'no">✕')+'</span></button>';
 }
 function renderSoldi(){
   const p = page('soldi'); const mk = ym(today()); const ch = new Set((p.checks || {})[mk] || []);

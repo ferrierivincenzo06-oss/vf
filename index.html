@@ -75,6 +75,10 @@ input,textarea,select{font:inherit;color:inherit}
 .ibtn.on{background:var(--violet);color:#fff}
 .ibtn .badge{position:absolute;top:5px;right:5px;width:11px;height:11px;border-radius:50%;background:#10B981;border:2px solid #fff}
 .ibtn .badge.warn{background:#F97316;box-shadow:0 0 0 3px rgba(249,115,22,.25)}
+.money-b{background:#F2C894;font-size:22px}
+.money-b .mk{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900;color:#fff;border:2px solid #fff;line-height:1}
+.money-b .mk.ok{background:#10B981}
+.money-b .mk.no{background:#EF4444}
 .logo{flex:1;text-align:center;font-weight:800;font-size:26px;letter-spacing:1px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;user-select:none}
 .body{flex:1;display:flex;min-height:0;position:relative}
 .main{flex:1;min-width:0;overflow:auto;padding:4px 14px calc(96px + var(--sb))}
@@ -575,6 +579,7 @@ select.field{width:100%;appearance:none}
 <div class="app">
   <header class="top">
     <button class="ibtn" id="leftBtn" data-a="left" aria-label="Menu"></button>
+    <button class="ibtn money-b" id="moneyBtn" data-a="nav" data-v="soldi" aria-label="Soldi: da fare questo mese"></button>
     <div class="logo">VF</div>
     <button class="ibtn" id="noteBtn" data-a="notesPanel" aria-label="Altre note"></button>
     <button class="ibtn" id="setBtn" data-a="settings" aria-label="Impostazioni"></button>
@@ -885,6 +890,10 @@ function render(force){
   $('noteBtn').innerHTML = I.plus; $('noteBtn').classList.toggle('on', !!S.notesP);
   $('rside').classList.toggle('open', !!S.notesP); $('rscrim').classList.toggle('show', !!S.notesP);
   if (S.notesP){ const rh = renderNotesPanel(); if (rh !== S.lastRS && (force || !isTyping($('rsideIn')))){ $('rsideIn').innerHTML = rh; S.lastRS = rh; } }
+  { const p = page('soldi'); const mon = p.monthly || []; const ch = new Set((p.checks || {})[ym(today())] || []);
+    const nd = mon.filter(x => ch.has(x.id)).length; const all = mon.length > 0 && nd === mon.length;
+    $('moneyBtn').innerHTML = '💰' + (S.status === 'ok' ? '<span class="mk '+(all ? 'ok">✓' : 'no">✕')+'</span>' : '');
+    $('moneyBtn').title = all ? 'Soldi: tutto fatto questo mese' : 'Soldi: '+nd+' su '+mon.length+' fatti questo mese'; }
   $('setBtn').innerHTML = I.dots + (S.status === 'ok' ? '<span class="badge'+((needsBackup() || needsCleanup() || needsMoney()) ? ' warn' : '')+'"></span>' : '');
   const showSide = S.view === 'tempo' && S.side;
   $('side').classList.toggle('open', showSide);

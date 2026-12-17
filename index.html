@@ -302,6 +302,7 @@ body.tdrag *{cursor:grabbing!important}
 .db-t{font-size:14.5px;line-height:1.45;color:var(--ink,#16323C)}
 .db-s{display:inline-block;font-size:11.5px;font-weight:800;color:var(--dc);background:#F0F6F9;border-radius:6px;padding:1px 7px;margin-right:6px}
 .chk.nochk .t{padding-left:2px}
+.wsecl{cursor:default;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
 .cat.gt{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
 .cat.gb{border-top-left-radius:0;border-top-right-radius:0;border-top:1px solid var(--line)}
 .ring{flex:none;position:relative;width:38px;height:38px;display:grid;place-items:center}
@@ -1010,16 +1011,16 @@ function renderWeek(){
   h += '<div class="help" style="margin-top:10px">Restano qui (anche quelli fatti, barrati) finché non li togli tu con “Pulisci fatti”. Quelli delle settimane passate si vedono anche in questa settimana. Puoi aggiungere impegni anche in settimane future: scorri con le frecce in alto.</div><div class="row-btns"><button class="pill ghost" data-a="cleanDone">🧹 Pulisci fatti</button></div>';
   return h;
 }
-/* altri impegni della settimana: un'unica lista; "Vedi sezione" mostra da quale sezione arrivano */
+/* altri impegni della settimana: raggruppati per sezione, con il nome della sezione nel quadratino */
 function weekOthers(){
-  const ts = tasksOf('week'); S.weekSec = S.weekSec || {};
+  const all = cats(); const pos = id => { const k = all.findIndex(c => c.id === id); return k < 0 ? 999 : k; };
+  const ts = tasksOf('week').map((t, k) => ({t, k})).sort((a, b) => pos(a.t.cat) - pos(b.t.cat) || a.k - b.k).map(x => x.t);
   let h = '<div class="card">';
   if (!ts.length) h += '<div class="help">Nessun impegno questa settimana. Aggiungili da Personali o Progetti con “+ Settimana”, oppure qui sotto.</div>';
   ts.forEach(t => {
-    const c = cats().find(x => x.id === t.cat); const kind = c ? (c.kind === 'proj' ? 'Progetti' : 'Personali') : '';
-    const sec = S.weekSec[t.id] ? '<div class="wsec">'+(c ? kind+' → <b>'+esc(c.name)+'</b>' : '<b>Solo questa settimana</b>')+'</div>' : '';
-    const sub = dlLabel(t.fromId ? S.c.tasks[t.fromId] : t, false) + sec;
-    h += chkRow(t.done, 'data-a="taskChk" data-id="'+t.id+'"', t.text, '<button class="act wk'+(S.weekSec[t.id] ? ' on' : '')+'" data-a="weekSec" data-id="'+t.id+'">Vedi sezione</button><button class="x" data-a="taskEdit" data-id="'+t.id+'" aria-label="Modifica">'+I.dots+'</button>', '', '', sub);
+    const c = all.find(x => x.id === t.cat);
+    const sub = dlLabel(t.fromId ? S.c.tasks[t.fromId] : t, false);
+    h += chkRow(t.done, 'data-a="taskChk" data-id="'+t.id+'"', t.text, '<span class="act wk on wsecl">'+esc(c ? c.name : 'Solo settimana')+'</span><button class="x" data-a="taskEdit" data-id="'+t.id+'" aria-label="Modifica">'+I.dots+'</button>', '', '', sub);
   });
   h += '<form class="add" data-f="taskAdd" data-cat="" data-scope="week"><input name="t" placeholder="Aggiungi impegno qui sotto…" autocomplete="off" data-focus="add-week-only"><button aria-label="Aggiungi impegno">'+I.plus+'</button></form>';
   return h + '</div>';

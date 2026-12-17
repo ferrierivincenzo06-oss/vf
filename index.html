@@ -943,8 +943,8 @@ function renderCalendar(){
   const t = today();
   const title = first.toLocaleDateString('it-IT', {month:'long', year:'numeric'});
   h += '<div class="cal"><div class="cal-h"><h2>'+esc(title)+'</h2>' +
-    (S.month !== ym(t) ? '<button class="today-b" data-a="calToday">Oggi</button>' : '') +
     '<button class="ibtn" data-a="calPrev" aria-label="Mese precedente">'+I.left+'</button><button class="ibtn" data-a="calNext" aria-label="Mese successivo">'+I.right+'</button></div>' +
+    (S.month !== ym(t) ? '<div style="text-align:center;margin:0 0 10px"><button class="mini" data-a="calToday">↩ Torna a questo mese</button></div>' : '') +
     '<div class="wd">'+['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(d => '<div>'+d+'</div>').join('')+'</div><div class="grid">';
   for (let i = 0; i < cells; i++){
     const d = addDays(start, i); const st = dayStats(d);

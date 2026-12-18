@@ -844,8 +844,9 @@ function weekGroups(w, ws){
 
 /* ---------- derived ---------- */
 const cats = kind => (cfg().cats || []).filter(c => !kind || c.kind === kind);
-/* un colore diverso per ogni sezione di Personali/Progetti: lo stesso per il pallino e per l'etichetta in Settimana (testo bianco sopra) */
-const CAT_COLS = ['#2563EB','#DC2626','#15803D','#64748B','#C026D3','#6D28D9','#C2410C','#0F766E','#A16207','#4D7C0F','#0E7490','#78350F','#DB2777','#1E3A8A','#9F1239','#334155'];
+/* un colore diverso per ogni sezione di Personali/Progetti: lo stesso per il pallino e per l'etichetta in Settimana */
+const CAT_COLS = ['#2962FF', '#FF3333', '#12C25B', '#FF9AA2', '#E935E0', '#8B3DFF', '#FF7A00', '#00C9A0', '#FFC800', '#8EDB00', '#1EA7FF', '#B57BFF', '#FF1F8F', '#00D4E8', '#FF6B5E', '#C6D600'];
+const CAT_DARK = ['#12C25B', '#FF9AA2', '#FF7A00', '#00C9A0', '#FFC800', '#8EDB00', '#1EA7FF', '#B57BFF', '#00D4E8', '#FF6B5E', '#C6D600']; /* colori chiari: scritta scura, così si legge */
 const catColor = id => { const i = (cfg().cats || []).findIndex(c => c.id === id); return CAT_COLS[(i < 0 ? 0 : i) % CAT_COLS.length]; };
 const weekStart = () => mondayOf(today());
 const weekStartMs = () => parseD(weekStart()).getTime();
@@ -1037,7 +1038,7 @@ function weekOthers(){
   ts.forEach(t => {
     const c = all.find(x => x.id === t.cat);
     const sub = dlLabel(t.fromId ? S.c.tasks[t.fromId] : t, false);
-    const pc = c ? [catColor(c.id),'#fff'] : ['#EEF2F5','#55707C'];
+    const pc = c ? [catColor(c.id), CAT_DARK.includes(catColor(c.id)) ? '#0B2733' : '#fff'] : ['#EEF2F5','#55707C'];
     h += chkRow(t.done, 'data-a="taskChk" data-id="'+t.id+'"', t.text, '<span class="act wk on wsecl" style="background:'+pc[0]+';color:'+pc[1]+'">'+esc(c ? c.name : 'Solo settimana')+'</span><button class="x" data-a="taskEdit" data-id="'+t.id+'" aria-label="Modifica">'+I.dots+'</button>', '', '', sub);
   });
   h += '<form class="add" data-f="taskAdd" data-cat="" data-scope="week"><input name="t" placeholder="Aggiungi impegno qui sotto…" autocomplete="off" data-focus="add-week-only"><button aria-label="Aggiungi impegno">'+I.plus+'</button></form>';

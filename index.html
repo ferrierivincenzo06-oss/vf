@@ -678,7 +678,7 @@ const S = {
   db:null, dl:null, status:'loading', got:{},
   c:{config:{},pages:{},days:{},weeks:{},tasks:{},notes:{},studio:{},studio_giorni:{}},
   view:'tempo', month: ym(today()), side:false, tab: 'week', bottom:false,
-  openCat: lsGet('openCat', {}), mete:false, sheet:null, fisTab:'fisico', editPage:null, folder:null
+  openCat: {}, mete:false, sheet:null, fisTab:'fisico', editPage:null, folder:null
 };
 const cfg = () => S.c.config.main || {};
 const page = k => S.c.pages[k] || {};
@@ -844,7 +844,9 @@ function weekGroups(w, ws){
 
 /* ---------- derived ---------- */
 const cats = kind => (cfg().cats || []).filter(c => !kind || c.kind === kind);
-const catColor = id => { const i = (cfg().cats || []).findIndex(c => c.id === id); return PALETTE[(i < 0 ? 0 : i) % PALETTE.length]; };
+/* un colore diverso per ogni sezione di Personali/Progetti: lo stesso per il pallino e per l'etichetta in Settimana (testo bianco sopra) */
+const CAT_COLS = ['#2563EB','#DC2626','#15803D','#64748B','#C026D3','#6D28D9','#C2410C','#0F766E','#A16207','#4D7C0F','#0E7490','#78350F','#DB2777','#1E3A8A','#9F1239','#334155'];
+const catColor = id => { const i = (cfg().cats || []).findIndex(c => c.id === id); return CAT_COLS[(i < 0 ? 0 : i) % CAT_COLS.length]; };
 const weekStart = () => mondayOf(today());
 const weekStartMs = () => parseD(weekStart()).getTime();
 const viewWeek = () => S.weekView || weekStart();
@@ -1026,7 +1028,6 @@ function renderWeek(){
   h += '<div class="help" style="margin-top:10px">Restano qui (anche quelli fatti, barrati) finché non li togli tu con “Pulisci fatti”. Quelli delle settimane passate si vedono anche in questa settimana. Puoi aggiungere impegni anche in settimane future: scorri con le frecce in alto.</div><div class="row-btns"><button class="pill ghost" data-a="cleanDone">🧹 Pulisci fatti</button></div>';
   return h;
 }
-const CAT_PAL = [['#E3F5EA','#1E7A45'],['#E6F0FC','#1F5FA8'],['#FFF0DF','#A85400'],['#F3E8FD','#6D28D9'],['#FDE7EC','#B4234A'],['#E0F4F4','#0B6F6F'],['#FEF6D8','#8A6100'],['#EAEFFB','#3B4BA8'],['#EEF7DD','#4D7A0F'],['#F5EDE6','#7A4A26'],['#FCE9F8','#9D1F86'],['#E8F1F2','#2F5D66']];
 /* altri impegni della settimana: raggruppati per sezione, con il nome della sezione nel quadratino */
 function weekOthers(){
   const all = cats(); const pos = id => { const k = all.findIndex(c => c.id === id); return k < 0 ? 999 : k; };
@@ -1036,7 +1037,7 @@ function weekOthers(){
   ts.forEach(t => {
     const c = all.find(x => x.id === t.cat);
     const sub = dlLabel(t.fromId ? S.c.tasks[t.fromId] : t, false);
-    const pc = c ? CAT_PAL[pos(t.cat) % CAT_PAL.length] : ['#EEF2F5','#55707C'];
+    const pc = c ? [catColor(c.id),'#fff'] : ['#EEF2F5','#55707C'];
     h += chkRow(t.done, 'data-a="taskChk" data-id="'+t.id+'"', t.text, '<span class="act wk on wsecl" style="background:'+pc[0]+';color:'+pc[1]+'">'+esc(c ? c.name : 'Solo settimana')+'</span><button class="x" data-a="taskEdit" data-id="'+t.id+'" aria-label="Modifica">'+I.dots+'</button>', '', '', sub);
   });
   h += '<form class="add" data-f="taskAdd" data-cat="" data-scope="week"><input name="t" placeholder="Aggiungi impegno qui sotto…" autocomplete="off" data-focus="add-week-only"><button aria-label="Aggiungi impegno">'+I.plus+'</button></form>';
@@ -1080,11 +1081,10 @@ function catBlocks(list, scope){
   rows.sort((a,b) => b.open - a.open || b.ts.length - a.ts.length);
   /* coppie sempre attaccate (la seconda va subito dopo la prima, nel posto di quella che viene prima) */
   [['mastermind','finanza'],['comprare','online']].forEach(([x, y]) => { const ix = rows.findIndex(r => r.c.id === x), iy = rows.findIndex(r => r.c.id === y); if (ix < 0 || iy < 0) return; const pair = [rows[ix], rows[iy]]; const at = Math.min(ix, iy); rows.splice(Math.max(ix, iy), 1); rows.splice(Math.min(ix, iy), 1); rows.splice(at, 0, ...pair); pair[0].glue = 'gt'; pair[1].glue = 'gb'; });
-  const max = Math.max(1, ...rows.map(r => r.open));
   return rows.map(({c, ts, open, glue}) => {
     const key = scope+':'+c.id; const isOpen = !!S.openCat[key]; const col = catColor(c.id);
     const isSt = c.id === 'studio';
-    let h = '<div class="cat'+(isOpen?' open':'')+(open?'':' zero')+(glue?' '+glue:'')+'"><button class="cat-h" data-a="catToggle" data-k="'+esc(key)+'"><span class="ring">'+ring(open/max, col, 38, open, '#E8F2F5')+'</span><span class="nm">'+esc(c.name)+'</span><span class="ct">'+(ts.length ? (ts.length-open)+'/'+ts.length : '')+'</span><span class="chev">'+I.chev+'</span></button>'+'';
+    let h = '<div class="cat'+(isOpen?' open':'')+(open?'':' zero')+(glue?' '+glue:'')+'"><button class="cat-h" data-a="catToggle" data-k="'+esc(key)+'"><span class="ring">'+ring(1, col, 38, open, '#E8F2F5')+'</span><span class="nm">'+esc(c.name)+'</span><span class="ct">'+(ts.length ? (ts.length-open)+'/'+ts.length : '')+'</span><span class="chev">'+I.chev+'</span></button>'+'';
     if (scope === 'list' && c.prog) h += catProgBar(c.prog);
     if (isOpen){
       h += '<div class="cat-b">';
@@ -1776,7 +1776,7 @@ function guideHTML(){
     '<li><b>Calendario</b>: riempie i cerchietti in base a quanta routine hai fatto e mette il puntino arancione nei giorni con impegni extra e quello viola nei giorni con delle note.</li>' +
     '<li><b>Riempi giorno</b>: dentro un giorno spunta il quadratino “Riempi giorno” e nel calendario quel giorno diventa tutto azzurro (es. giorni fuori casa). Rispunta per toglierlo.</li>' +
     '<li><b>Note del giorno</b>: in cima a ogni giorno c’è il riquadro “📝 Note”. Toccalo per scrivere, poi “Salva”.</li>' +
-    '<li><b>Categorie</b>: mette in alto quelle con più impegni e aggiorna i cerchietti.</li>' +
+    '<li><b>Categorie</b>: mette in alto quelle con più impegni. Ogni sezione ha il suo colore: lo stesso del cerchietto lo trovi sull’etichetta in Settimana. Quando apri la barra laterale le sezioni sono sempre chiuse.</li>' +
     '<li><b>“+ Settimana”</b>: in Personali e Progetti, accanto a ogni impegno, apre la lista delle settimane (una per riga): tocca “+ Aggiungi” su tutte quelle che vuoi e lo copia in quelle settimane, nella stessa categoria. “✓ Aggiunto” lo toglie da quella settimana (in Personali/Progetti resta). Il pulsante poi mostra in quante settimane è. Quando lo spunti in un posto (Personali/Progetti o una qualsiasi settimana) si spunta ovunque.</li>' +
     '<li><b>Promemoria</b>: ti avvisa sul calendario (e col pallino arancione) se è ora della pulizia.</li><li><b>Backup automatico ogni domenica (verso le 20:40)</b>: Claude copia da solo tutti i tuoi dati in un nuovo file nella cartella <b>“VF Backup”</b> del tuo Google Drive (drive.google.com → Il mio Drive → VF Backup; dal telefono app Google Drive → File → Il mio Drive → VF Backup) e ti manda una <b>notifica sul telefono dall’app Claude</b> (“Backup VF fatto ✓”). Ogni settimana si aggiunge un file nuovo con la data; i vecchi restano. Così il database viene usato almeno una volta a settimana e non va mai in pausa, nemmeno se non apri VF.</li><li><b>Mac e iPhone sincronizzati</b>: quello che scrivi su uno compare sull’altro in pochi secondi. I dati stanno online (Supabase), non nel dispositivo.</li><li><b>Accesso</b>: email e password le metti una volta sola per dispositivo (Mac e iPhone). Te le richiede solo se premi “Esci dall’account”, se cancelli l’app o se cancelli i dati di Safari: i dati non si perdono mai, rientri e ritrovi tutto.</li>' +
     '<li><b>Salvataggio</b>: tutto quello che spunti o aggiungi si salva online subito. Quando modifichi un testo (routine, soldi, fisico, note) premi “Salva”.</li></ul>' +
@@ -1965,7 +1965,7 @@ function cleanDone(){
   });
 }
 const A = {
-  left(){ if (S.view === 'tempo'){ S.side = !S.side; if (S.side){ S.tab = 'week'; S.spesa = false; lsSet('tab', 'week'); } } else { S.view = 'tempo'; S.editPage = null; } render(true); },
+  left(){ if (S.view === 'tempo'){ S.side = !S.side; if (S.side){ S.openCat = {}; /* sezioni sempre chiuse all'apertura */ S.tab = 'week'; S.spesa = false; lsSet('tab', 'week'); } } else { S.view = 'tempo'; S.editPage = null; } render(true); },
   closeSide(){ S.side = false; S.spesa = false; render(true); },
   spesaOpen(){ S.spesa = true; S.sideTop = true; render(true); },
   spesaClose(){ S.spesa = false; S.sideTop = true; render(true); },
@@ -1998,7 +1998,7 @@ const A = {
   stLez(){ S.stLez = !S.stLez; render(true); },
   esChk(el){ const st = S.c.studio || {}; const e = JSON.parse(JSON.stringify(st.esame || {materie:[]})); const m = e.materie[+el.dataset.m]; if (!m || !m.passi[+el.dataset.p]) return; const x = m.passi[+el.dataset.p]; x.done = !x.done; put('studio/esame', e); render(true); },
   settings(){ openSheet({type:'settings'}); },
-  tab(el){ S.tab = el.dataset.t; S.sideTop = true; lsSet('tab', S.tab); render(true); },
+  tab(el){ if (S.tab !== el.dataset.t) S.openCat = {}; S.tab = el.dataset.t; S.sideTop = true; lsSet('tab', S.tab); render(true); },
   calPrev(){ const [y,m] = S.month.split('-').map(Number); S.month = ym(ymd(new Date(y, m-2, 1))); render(true); },
   calNext(){ const [y,m] = S.month.split('-').map(Number); S.month = ym(ymd(new Date(y, m, 1))); render(true); },
   calToday(){ S.month = ym(today()); render(true); },
@@ -2050,7 +2050,7 @@ const A = {
     const list = k === 'fix' ? visibleItems(w.fixed, ws) : ((weekGroups(w, ws).find(g => String(g.k) === k) || {}).items || []); const it = list[+el.dataset.i]; if (!it) return;
     const doc = Object.assign({done:[]}, S.c.weeks[ws]); doc.done = toggleIn(doc.done, k+'|'+it.text); put('weeks/'+ws, doc); render(true);
   },
-  catToggle(el){ const k = el.dataset.k; S.openCat[k] = !S.openCat[k]; lsSet('openCat', S.openCat); render(true); },
+  catToggle(el){ const k = el.dataset.k; S.openCat[k] = !S.openCat[k]; render(true); },
   taskChk(el){
     const id = el.dataset.id; const t = S.c.tasks[id]; if (!t) return; const done = !t.done; const patch = {done, doneAt: done ? Date.now() : null};
     put('tasks/'+id, Object.assign({}, t, patch));
@@ -2079,7 +2079,6 @@ const A = {
     const ex = Object.entries(S.c.tasks).find(([,c]) => c.scope === 'week' && c.fromId === id && taskWeek(c) === ws);
     if (ex){ del('tasks/'+ex[0]); toast('Tolto da quella settimana ↩'); render(true); return; }
     put('tasks/'+uid(), {text:t.text, cat:t.cat, scope:'week', week:ws, fromId:id, done:false, doneAt:null, createdAt:Date.now()});
-    S.openCat['week:'+t.cat] = true; lsSet('openCat', S.openCat);
     toast('Aggiunto alla settimana del '+fmt(ws,{day:'numeric',month:'short'})+' ✓'); render(true);
   },
   wkMonPrev(){ const [y,m] = (S.wkMonth || ym(today())).split('-').map(Number); S.wkMonth = ym(ymd(new Date(y, m-2, 1))); render(true); },

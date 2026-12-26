@@ -22,7 +22,7 @@
                  week (testo: "LUNEDÌ" ... "DOMENICA", "IMPEGNI FISSI" come intestazioni),
                  cats:[{id,name,kind:'pers'|'proj'}], noteFolders:[{id,name}], lastBackup, lastCleanup }
   days/<YYYY-MM-DD>   { done:[testo voce routine], hidden:[voci routine tolte solo quel giorno],
-                        extras:[{id,text,done, after?:testo voce routine dopo cui sta ('' = in cima); assente = in Altri impegni}],
+                        extras:[{id,text,done, after?:testo voce routine dopo cui sta ('' = in cima); assente = in Altri impegni, before?:testo della prima voce di una fascia: l'impegno sta in cima a quella fascia, sotto il titolo (ha la precedenza su after)}],
                         note?:testo libero (note del giorno; nel calendario puntino viola),
                         fill?:true (giorno "riempito" di azzurro nel calendario, es. giorni fuori casa),
                         border?:true (solo contorno verde acqua nel calendario, giorni particolari; esclude fill) }
@@ -1780,7 +1780,9 @@ function sheetDay(date){
   const placed = extras.filter(e => e.after != null); const loose = extras.filter(e => e.after == null);
   const eff = e => (e.after === '' || flat.includes(e.after)) ? e.after : '';
   const extRow = e => chkRow(e.done, 'data-a="extraChk" data-id="'+e.id+'"', e.text, (e.done ? '' : '<button class="act" data-a="extraTomorrow" data-id="'+e.id+'">Domani →</button>') + '<button class="x" data-a="extraDel" data-id="'+e.id+'" aria-label="Elimina">'+I.x+'</button><span class="grip" aria-label="Trascina">'+I.grip+'</span>', 'data-drag="'+e.id+'" data-drop="ext" data-id="'+e.id+'"', e.after != null ? 'ext' : '');
-  const extAt = a => placed.filter(e => eff(e) === a).map(extRow).join('');
+  const isBef = e => !!e.before && flat.includes(e.before);
+  const extBefore = a => placed.filter(e => isBef(e) && e.before === a).map(extRow).join('');
+  const extAt = a => placed.filter(e => !isBef(e) && eff(e) === a).map(extRow).join('');
   const note = String(doc.note || '');
   let b = '';
   if (S.dayNote) b += '<div class="daynote-card"><h3>📝 Note del giorno</h3><textarea class="field" id="dayNoteText" data-focus="dayNote" placeholder="Scrivi qui le note di questo giorno…">'+esc(note)+'</textarea><div class="btns"><button class="pill ghost" data-a="dayNoteCancel">Annulla</button><button class="pill" data-a="dayNoteSave">Salva</button></div></div>';
@@ -1797,6 +1799,7 @@ function sheetDay(date){
     b += '<div class="grp'+(g.title ? ' tt' : '')+'">' + (g.title ? '<div class="grp-t">'+esc(g.title)+'</div>' : '');
     g.items.forEach(it => {
       const i = gi++;
+      b += extBefore(it);
       const canMove = !done.has(it) && postponable(it);
       const goSt = /^STUDIO\b/i.test(it) ? '<button class="stgo" data-a="goStudio" data-d="'+date+'" aria-label="Apri la sezione Studio">'+I.book+(date === today() ? 'Vedi studio oggi' : 'Vedi studio')+'</button>' : '';
       const nk = g.nochk.includes(it);
@@ -2102,7 +2105,7 @@ const A = {
     const d = S.sheet.date; const n = addDays(d, 1);
     const doc = Object.assign({done:[], extras:[]}, S.c.days[d]); const it = doc.extras.find(e => e.id === el.dataset.id); if (!it) return;
     doc.extras = doc.extras.filter(e => e.id !== it.id); put('days/'+d, doc);
-    const nd = Object.assign({done:[], extras:[]}, S.c.days[n]); nd.extras = (nd.extras || []).concat([Object.assign({id:it.id, text:it.text, done:false}, it.after != null ? {after:it.after} : {})]); put('days/'+n, nd);
+    const nd = Object.assign({done:[], extras:[]}, S.c.days[n]); nd.extras = (nd.extras || []).concat([Object.assign({id:it.id, text:it.text, done:false}, it.after != null ? {after:it.after} : {}, it.before ? {before:it.before} : {})]); put('days/'+n, nd);
     toast('Spostato a '+fmt(n, {weekday:'long', day:'numeric'})); render(true);
   },
   weekChk(el){
@@ -2364,7 +2367,11 @@ function dropTarget(x, y){
   if (!zone || best > 60) return null;
   const rows = [...zone.querySelectorAll('[data-drop]')].filter(r => r.dataset.drag !== dragId);
   if (!rows.length) return {zone};
-  for (const r of rows){ const rc = r.getBoundingClientRect(); if (y < rc.top + rc.height/2) return {row:r, before:true}; }
+  for (const r of rows){ const rc = r.getBoundingClientRect(); if (y < rc.top + rc.height/2){
+    /* prima voce di una fascia: sopra il titolo = in fondo alla fascia prima, sotto il titolo = in cima a questa */
+    const g = r.closest('.grp'), k = rows.indexOf(r), p = rows[k-1];
+    if (g && p && p.closest('.grp') !== g){ const t = g.querySelector('.grp-t'); const tc = (t || g).getBoundingClientRect(); if (y < (t ? tc.top + tc.height/2 : tc.top)) return {row:p, before:false}; }
+    return {row:r, before:true}; } }
   return {row: rows[rows.length-1], before:false};
 }
 function doDrop(t){
@@ -2372,13 +2379,16 @@ function doDrop(t){
   const doc = Object.assign({done:[], extras:[]}, S.c.days[d]); const list = (doc.extras || []).slice();
   const from = list.findIndex(e => e.id === dragId); if (from < 0) return;
   const it = Object.assign({}, list[from]); list.splice(from, 1);
-  const flat = dayRoutine(d).flatMap(g => g.items);
+  const groups = dayRoutine(d); const flat = groups.flatMap(g => g.items);
+  const firsts = new Set(); groups.reduce((n, g) => { if (g.items.length) firsts.add(n); return n + g.items.length; }, 0);
+  delete it.before;
   if (t.row && t.row.dataset.drop === 'rt'){
     const i = +t.row.dataset.i;
-    if (t.before){ it.after = i ? flat[i-1] : ''; list.push(it); } else { it.after = flat[i]; list.unshift(it); }
+    if (t.before){ it.after = i ? flat[i-1] : ''; if (firsts.has(i)) it.before = flat[i]; list.push(it); } else { it.after = flat[i]; list.unshift(it); }
   } else if (t.row){
     const tgt = list.findIndex(e => e.id === t.row.dataset.id); const te = list[tgt] || {};
     if (te.after != null) it.after = te.after; else delete it.after;
+    if (te.before) it.before = te.before;
     list.splice(tgt < 0 ? list.length : (t.before ? tgt : tgt + 1), 0, it);
   } else if (t.zone.dataset.zone === 'extras'){ delete it.after; list.push(it); }
   else { it.after = flat.length ? flat[flat.length-1] : ''; list.push(it); }

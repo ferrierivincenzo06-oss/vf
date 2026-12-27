@@ -189,7 +189,7 @@ input,textarea,select{font:inherit;color:inherit}
 .wbox .chk.hl{margin-bottom:4px}
 .wbox .wbl{position:absolute;top:-10px;left:14px;background:var(--bc);color:#fff;font-size:10.5px;line-height:18px;font-weight:800;letter-spacing:1.2px;padding:0 10px;border-radius:9px}
 .wbox-allenamento{--bc:#111}
-.wbox-progetti{--bc:#1F5FA8}
+.wbox-crescita{--bc:#1F5FA8}
 .ess-r{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #EEF5F7}
 .ess-r:first-of-type{border-top:0}
 .ess-r .nm{flex:1;font-weight:600}
@@ -1159,7 +1159,7 @@ function renderWeek(){
   const lbl = diff === 0 ? 'Questa settimana' : diff === 1 ? 'Settimana prossima' : diff === -1 ? 'Settimana scorsa' : diff > 0 ? 'Tra '+diff+' settimane' : (-diff)+' settimane fa';
   let h = '<div class="card"><div class="wnav"><button class="ibtn" data-a="weekPrev" aria-label="Settimana precedente">'+I.left+'</button><div class="wnav-t"><b>'+fmt(ws,{day:'numeric',month:'short'})+' – '+fmt(end,{day:'numeric',month:'short'})+'</b><span>'+lbl+'</span></div><button class="ibtn" data-a="weekNext" aria-label="Settimana successiva">'+I.right+'</button></div>' + (isCur ? '' : '<div style="text-align:center;margin:-2px 0 8px"><button class="mini" data-a="weekToday">↩ Torna a questa settimana</button></div>') + progress(dn,total)+'</div>';
   h += '<div class="sec-t">Impegni fissi della settimana</div><div class="card">';
-  /* righe con lo stesso [riquadro X] una dopo l'altra stanno in un riquadro unico (alimentazione = verde, allenamento = nero, progetti = blu; il nome è un'etichetta orizzontale sul bordo in alto) */
+  /* righe con lo stesso [riquadro X] una dopo l'altra stanno in un riquadro unico (alimentazione = verde, allenamento = nero, crescita = blu; il nome è un'etichetta orizzontale sul bordo in alto) */
   let openBox = null;
   const closeBox = () => { if (openBox){ h += '</div>'; openBox = null; } };
   fixedV.forEach((it,i) => {

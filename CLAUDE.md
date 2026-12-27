@@ -31,3 +31,7 @@ Quindi:
 - La grafica precedente è ancora tutta lì: Impostazioni → Aspetto → "Com'era prima" (`config/main.look = 'classico'`).
 - Se Vincenzo dice "torna come prima": metti `look: 'classico'` in `config/main` su Supabase e nell'artifact, senza toccare il codice.
 - Nuovi elementi: controllarli in tutti e due gli aspetti.
+
+## Impegni fissi della settimana: riquadri
+- Tre riquadri (tag `[riquadro nome]` in `config/main.week`): ALIMENTAZIONE (verde), ALLENAMENTO (nero), PROGETTI (blu). Il nome è un'etichetta piccola e **orizzontale** sul bordo in alto (mai in verticale), compatta.
+- Dentro ALIMENTAZIONE la voce si chiama solo "SPESA". In PROGETTI per ora solo "ALMENO 5 LEZIONI FORMAZIONE FINANZIARIA".

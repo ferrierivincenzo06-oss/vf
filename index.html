@@ -183,11 +183,13 @@ input,textarea,select{font:inherit;color:inherit}
 .rside.open{transform:none}
 .rscrim{z-index:45}
 @media (min-width:900px){ .rscrim{display:block} }
-.wbox{border:2px solid var(--mint);border-radius:16px;padding:6px 8px;margin:0 0 10px}
+.wbox{--bc:#0B7A55;position:relative;border:2px solid var(--bc);border-radius:16px;padding:12px 8px 4px;margin:18px 0 0}
 .wbox .chk{border-bottom-color:transparent}
-.wbox-allenamento{border-color:#111;display:flex;gap:8px;align-items:stretch}
-.wbox-allenamento .wbl{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:800;letter-spacing:2px;color:#111;text-align:center;padding:4px 0}
-.wbox-allenamento .wbi{flex:1;min-width:0}
+.sec-t + .card > .wbox:first-child{margin-top:8px}
+.wbox .chk.hl{margin-bottom:4px}
+.wbox .wbl{position:absolute;top:-10px;left:14px;background:var(--bc);color:#fff;font-size:10.5px;line-height:18px;font-weight:800;letter-spacing:1.2px;padding:0 10px;border-radius:9px}
+.wbox-allenamento{--bc:#111}
+.wbox-progetti{--bc:#1F5FA8}
 .ess-r{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #EEF5F7}
 .ess-r:first-of-type{border-top:0}
 .ess-r .nm{flex:1;font-weight:600}
@@ -1157,11 +1159,11 @@ function renderWeek(){
   const lbl = diff === 0 ? 'Questa settimana' : diff === 1 ? 'Settimana prossima' : diff === -1 ? 'Settimana scorsa' : diff > 0 ? 'Tra '+diff+' settimane' : (-diff)+' settimane fa';
   let h = '<div class="card"><div class="wnav"><button class="ibtn" data-a="weekPrev" aria-label="Settimana precedente">'+I.left+'</button><div class="wnav-t"><b>'+fmt(ws,{day:'numeric',month:'short'})+' – '+fmt(end,{day:'numeric',month:'short'})+'</b><span>'+lbl+'</span></div><button class="ibtn" data-a="weekNext" aria-label="Settimana successiva">'+I.right+'</button></div>' + (isCur ? '' : '<div style="text-align:center;margin:-2px 0 8px"><button class="mini" data-a="weekToday">↩ Torna a questa settimana</button></div>') + progress(dn,total)+'</div>';
   h += '<div class="sec-t">Impegni fissi della settimana</div><div class="card">';
-  /* righe con lo stesso [riquadro X] una dopo l'altra stanno in un riquadro unico (alimentazione = verde, allenamento = nero con scritta verticale) */
+  /* righe con lo stesso [riquadro X] una dopo l'altra stanno in un riquadro unico (alimentazione = verde, allenamento = nero, progetti = blu; il nome è un'etichetta orizzontale sul bordo in alto) */
   let openBox = null;
-  const closeBox = () => { if (openBox){ h += openBox === 'allenamento' ? '</div></div>' : '</div>'; openBox = null; } };
+  const closeBox = () => { if (openBox){ h += '</div>'; openBox = null; } };
   fixedV.forEach((it,i) => {
-    if (it.box !== openBox){ closeBox(); if (it.box){ openBox = it.box; h += it.box === 'allenamento' ? '<div class="wbox wbox-allenamento"><div class="wbl">ALLENAMENTO</div><div class="wbi">' : '<div class="wbox wbox-'+esc(it.box)+'">'; } }
+    if (it.box !== openBox){ closeBox(); if (it.box){ openBox = it.box; h += '<div class="wbox wbox-'+esc(it.box)+'"><div class="wbl">'+esc(it.box.toUpperCase())+'</div>'; } }
     if (it.nochk){ h += '<div class="chk nochk'+(it.hl ? ' hl' : '')+'"><div class="t">'+esc(it.text)+weekCountBar(weekCount(it, ws), it.sog) + weekTotalBar(it) + (it.vsp ? '<div><button class="act wk on" style="margin-top:6px" data-a="spesaOpen">🛒 Vedi spesa</button></div>' : '')+'</div><button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button></div>'; return; }
     h += chkRow(done.has('fix|'+it.text), 'data-a="weekChk" data-k="fix" data-i="'+i+'"', it.text, (it.alt ? '<span class="alt">ogni 2 sett.</span>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button>', '', it.hl ? 'hl' : '', weekCountBar(weekCount(it, ws), it.sog) + weekTotalBar(it) + (it.vsp ? '<div><button class="act wk on" style="margin-top:6px" data-a="spesaOpen">🛒 Vedi spesa</button></div>' : ''));
   });
@@ -1964,7 +1966,7 @@ function guideHTML(){
       '<li><b>Pulizia casa</b>: il sabato di quella settimana, subito dopo colazione (28 nov, 12 dic, 26 dic…).</li></ul></li>' +
     '<li><b>Nelle settimane opposte</b> (20 nov, 4 dic, 18 dic…): <b>Visione prenotazione capelli Adam</b> il venerdì, subito dopo pranzo.</li>' +
     '<li><b>Fino al 31 gennaio, ogni giorno</b>: Allenamento Better Me piano e Allenamento corsa 30 min (scegli tu quando; negli impegni fissi almeno 5 Better Me e 3 corse). <b>Dal 1° febbraio</b>: Allenamento boxe a Parma 17–18 (lun–ven) e Allenamento palestra a casa (almeno 2 e 2 a settimana). <b>Ogni giorno</b>: Piegamenti 2×20 (almeno 200 a settimana).</li>' +
-    '<li><b>Spesa per alimentazione</b>: è tra gli impegni fissi della settimana (barra laterale → Settimana). <b>Ogni sabato</b>: Pesarmi e mandare foto bilancia a Claude (prima voce). <b>Ogni domenica</b>: Preparare 5 vaschette riso e pollo.</li>' +
+    '<li><b>Spesa</b>: è nel riquadro Alimentazione degli impegni fissi della settimana (barra laterale → Settimana). <b>Ogni sabato</b>: Pesarmi e mandare foto bilancia a Claude (prima voce). <b>Ogni domenica</b>: Preparare 5 vaschette riso e pollo.</li>' +
     '<li><b>Ogni giovedì</b>: Visione esercizi Giulia marketing, la sera prima di 10 pagine libro.</li>' +
     '<li><b>Ogni domenica</b>: Organizzo settimana successiva, dopo 10 pagine libro.</li>' +
     '<li><b>Lunedì–giovedì</b>: Studio 8–17:30 (1:30 pausa).</li>' +

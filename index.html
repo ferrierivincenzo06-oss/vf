@@ -2288,8 +2288,18 @@ const A = {
   weekToday(){ S.weekView = null; S.sideTop = true; render(true); },
   guideToggle(){ S.guideOpen = !S.guideOpen; renderSheet(true); },
   fixedDel(el){
-    const w = parseWeek(cfg().week); const it = w.fixed[+el.dataset.i]; if (it == null) return;
-    confirmBox('Elimina impegno fisso', 'Tolgo “'+it+'” dagli impegni fissi di ogni settimana?', 'Elimina', () => { w.fixed.splice(+el.dataset.i, 1); putCfg({week: weekToText(w)}); }, true);
+    const w = parseWeek(cfg().week); const raw = w.fixed[+el.dataset.i]; if (raw == null) return;
+    const it = raw.replace(/\s*\[[^\]]*\]/g, '').trim(); /* senza i tag tra parentesi quadre */
+    confirmBox('Elimina impegno fisso', 'Vuoi eliminare “'+it+'” dagli impegni fissi di ogni settimana?', 'Elimina', () => {
+      /* seconda domanda; per un attimo non risponde, così un doppio tocco non elimina per sbaglio */
+      const t0 = Date.now();
+      const ask = () => confirmBox('Sei sicuro?', 'Sei sicuro di voler eliminare “'+it+'”?', 'Elimina', () => {
+        if (Date.now() - t0 < 600) return ask();
+        const w2 = parseWeek(cfg().week); const k = w2.fixed.indexOf(raw); if (k < 0) return;
+        w2.fixed.splice(k, 1); putCfg({week: weekToText(w2)});
+      }, true);
+      ask();
+    }, true);
   },
   backupDl(){ backupDownload(); },
   logout(){ confirmBox('Esci', 'Esco dall’account su questo dispositivo. I dati restano salvati: per rivederli basta riaccedere.', 'Esci', () => window.vfLogout && window.vfLogout()); },

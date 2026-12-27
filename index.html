@@ -690,9 +690,11 @@ html.cl{--violet:#066C8B;--pink:#0E8FB3;--bg:#A3D3E5;--soft:#D3EAF2;--line:#C6DC
 :where(html.cl) .mgrp.m-priv{--gc:#C4532B;--gb:#FDEDE6}
 :where(html.cl) .mgrp.m-priv{--gc:#A93F1A}
 :where(html.cl) .mete .card.m-val{--gc:#1D3F4D;border-top:1.5px solid var(--edge);background:#D9ECF3;box-shadow:none;padding:12px 14px}
-:where(html.cl) .m-val h3{margin:0 0 8px;font-size:13.5px;color:#1D3F4D}
-:where(html.cl) .mete .m-val ol{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px;line-height:1.35}
-:where(html.cl) .m-val ol li{background:#fff;border-radius:10px;padding:5px 10px;font-size:13px}
+:where(html.cl) .m-val h3{margin:0 0 6px;justify-content:flex-start;font-size:18px;color:var(--deep)}
+:where(html.cl) .mete .m-val ol{list-style:none;padding:0;margin:0;line-height:1.35;counter-reset:v}
+:where(html.cl) .m-val ol li{counter-increment:v;display:flex;gap:10px;align-items:center;padding:7px 0;font-size:14px;font-weight:600}
+:where(html.cl) .m-val ol li + li{border-top:1px solid #B4CFDA}
+:where(html.cl) .m-val ol li::before{content:counter(v);flex:none;width:22px;height:22px;border-radius:50%;background:var(--violet);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
 /* essenziali, taccuino, barra in basso */
 :where(html.cl) .ess-grp{border-color:var(--edge)}
 :where(html.cl) .ess-grp .ess-sub{color:var(--deep)}
@@ -710,8 +712,11 @@ html.cl{--violet:#066C8B;--pink:#0E8FB3;--bg:#A3D3E5;--soft:#D3EAF2;--line:#C6DC
 :where(html.cl) .mete .mhead .per{margin:0 0 0 8px}
 :where(html.cl) .mcard{display:contents}
 :where(html.cl) .mgrp{margin:10px 0 0;align-self:stretch}
-:where(html.cl) .mete .card.m-val{margin:12px 0 0;display:flex;align-items:center;gap:14px;padding:9px 14px}
-:where(html.cl) .m-val h3{margin:0;flex:none}
+:where(html.cl) .mete .card.m-val{margin:12px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px 18px;align-items:center;padding:10px 16px}
+:where(html.cl) .m-val h3{margin:0;line-height:1.2}
+:where(html.cl) .mete .m-val ol{display:contents}
+:where(html.cl) .m-val ol li{padding:0}
+:where(html.cl) .m-val ol li + li{border-top:0}
 }
 :where(html.cl) .nt-new{background:#E1F0F6;border:1.5px dashed var(--edge)}
 </style>
@@ -1838,7 +1843,7 @@ function renderMete(force){
       h += chkRow(x.done, 'data-a="meteChk" data-id="'+x.id+'"', x.text, (sb.length ? '<span class="mcnt">'+sd+'/'+(x.need || sb.length)+'</span><button class="act" data-a="meteSubs" data-id="'+x.id+'">'+esc(x.subsLabel || 'Vedi voci')+'</button>' : '') + (x.details ? '<button class="act" data-a="meteDet" data-id="'+x.id+'">Vedi dettagli</button>' : ''), '', '', dlLabel(x, false)); }); h += '</div>'; });
   if (!items.length) h += '<div class="empty">Nessuna meta. Aggiungile da Impostazioni → Modifica mete.</div>';
   h += '</div>';
-  if ((p.character || []).length) h += '<div class="card m-val"><h3>'+esc(!p.characterTitle || p.characterTitle === 'Valori' ? 'La persona che voglio essere' : p.characterTitle)+'</h3><ol>'+p.character.map(c => '<li>'+esc(c)+'</li>').join('')+'</ol></div>';
+  if ((p.character || []).length) h += '<div class="card m-val"><h3>'+esc(!p.characterTitle || p.characterTitle === 'Valori' ? 'Abilità che devo migliorare' : p.characterTitle)+'</h3><ol>'+p.character.map(c => '<li>'+esc(c)+'</li>').join('')+'</ol></div>';
   h += '</div></div>';
   const wrap = el.firstElementChild;
   if (wrap && !force && isTyping(wrap)) return;
@@ -1998,7 +2003,7 @@ function sheetSettings(){
   let b = guideHTML() + '<div class="card"><h3>📦 Backup</h3><div class="help" style="margin-top:0">'+(lb ? 'Ultimo backup: <b>'+esc(new Date(lb).toLocaleString('it-IT',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}))+'</b>' : 'Non hai ancora scaricato nessun backup.')+'<br>Il backup automatico lo fa Claude <b>ogni domenica</b> nella cartella <b>VF Backup</b> di Google Drive, con notifica sul telefono. Qui puoi scaricarne uno in più quando vuoi.</div>';
   b += '<div class="btns"><button class="pill" data-a="backupDl">Scarica backup</button><button class="pill ghost" data-a="backupRestore">Ripristina backup</button><button class="pill ghost" data-a="logout">Esci dall’account</button></div></div>';
   b += '<div class="card"><h3>🎨 Aspetto</h3><div class="help" style="margin-top:0">Scegli come vedere VF. Cambia solo la grafica, i tuoi dati restano uguali.</div><div class="btns"><button class="pill'+(isClassic() ? ' ghost' : '')+'" data-a="look" data-k="">Nuovo</button><button class="pill'+(isClassic() ? '' : ' ghost')+'" data-a="look" data-k="classico">Com’era prima</button></div></div>';
-  b += '<div class="card"><h3>🎯 Mete</h3><div class="help" style="margin-top:0">Aggiungi, cambia o togli le mete (Professionale e Personale) e i valori. Nella pagina Mete si possono solo spuntare.</div><div class="btns"><button class="pill ghost" data-a="meteAllEdit">Modifica mete</button></div></div>';
+  b += '<div class="card"><h3>🎯 Mete</h3><div class="help" style="margin-top:0">Aggiungi, cambia o togli le mete (Professionale e Personale) e le abilità da migliorare. Nella pagina Mete si possono solo spuntare.</div><div class="btns"><button class="pill ghost" data-a="meteAllEdit">Modifica mete</button></div></div>';
   b += '<div class="card"><h3>🔁 Routine e settimana</h3><div class="help" style="margin-top:0">Cambia le voci della routine di ogni giorno (lunedì, martedì, mercoledì, giovedì, venerdì, sabato, domenica) e gli impegni fissi della settimana.</div><div class="btns"><button class="pill ghost" data-a="routineEdit">Modifica routine e settimana</button></div></div>';
   b += '<div class="card"><h3>💵 Soldi</h3><div class="help" style="margin-top:0">Cambia le voci da fare ogni mese nella sezione Soldi.</div><div class="btns"><button class="pill ghost" data-a="soldiEdit">Modifica soldi</button></div></div>';
   b += '<div class="card"><h3>🧹 Pulisci fatti</h3><div class="help" style="margin-top:0">Toglie tutti gli impegni già spuntati (Settimana, Personali e Progetti). Non parte mai da sola: la fai tu quando vuoi.'+(cfg().lastCleanup ? ' Ultima pulizia: '+esc(new Date(cfg().lastCleanup).toLocaleDateString('it-IT',{day:'numeric',month:'long'}))+'.' : '')+'</div><div class="btns"><button class="pill pink" data-a="cleanDone">Pulisci fatti ('+doneListCount()+')</button></div></div>';
@@ -2009,7 +2014,7 @@ function sheetMeteAll(){
   const lines = g => items.filter(x => (x.group || 'Privata') === g).map(x => x.text).join('\n');
   let b = '<label class="lb">Titolo sotto “Mete”</label><input class="field" style="width:100%" id="metePeriod" value="'+esc(p.period || '')+'">';
   METE_GROUPS.forEach(g => { b += '<label class="lb" style="margin-top:14px">'+meteLbl(g)+'</label><textarea class="field" id="meteTa'+g+'" style="min-height:170px">'+esc(lines(g))+'</textarea>'; });
-  b += '<label class="lb" style="margin-top:14px">'+esc(p.characterTitle || 'Valori')+' · la persona che voglio essere</label><textarea class="field" id="meteTaVal" style="min-height:150px">'+esc((p.character || []).join('\n'))+'</textarea>';
+  b += '<label class="lb" style="margin-top:14px">'+esc(!p.characterTitle || p.characterTitle === 'Valori' ? 'Abilità che devo migliorare' : p.characterTitle)+'</label><textarea class="field" id="meteTaVal" style="min-height:150px">'+esc((p.character || []).join('\n'))+'</textarea>';
   b += '<div class="help">Una meta per riga. Per aggiungerne una scrivi una riga nuova, per toglierla cancella la riga. Se cambi il testo di una meta (senza spostarla di riga) restano la spunta, le voci “Vedi…” e le date.</div>';
   b += '<div class="btns"><button class="pill ghost" data-a="sheetClose">Annulla</button><button class="pill" data-a="meteAllSave">Salva</button></div>';
   return sheetFrame('Modifica mete', '', b);

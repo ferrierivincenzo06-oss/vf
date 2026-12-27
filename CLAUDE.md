@@ -22,11 +22,12 @@ Quindi:
   - va messo come **prima voce del giorno**, prima di "Sveglia": `after: ''` (= in cima). Non più prima di pranzo.
   - Se lui indica esplicitamente un'altra posizione, segui quella.
 - Prima di fare modifiche, se lui chiede "prima rispondimi", rispondi e aspetta il suo ok.
+- Gli **impegni fissi** della settimana li aggiunge solo Claude quando lui lo chiede (niente campo "Aggiungi impegno fisso" nella barra laterale).
 - Scrivi a Vincenzo in italiano, semplice.
 
 ## Aspetto (dal 27/12/2026)
 - Grafica **nuova, leggera** di base (blocco CSS "ASPETTO NUOVO" in `index.html`, vale solo con `<html class="cl">`): un solo colore principale azzurro a tinta unita (niente sfumature che schiariscono), riquadri chiari con contorno quasi nero, buon contrasto; barra laterale poco bianca. A Vincenzo NON piacciono: strisce/titoli pieni di colore, un colore diverso per ogni sezione, pagine troppo cariche; ma neanche tutto bianco e vuoto.
-- Mete: in primo piano Professionale (verde) e **Personale** (corallo; nei dati il gruppo si chiama ancora `Privata`, `meteLbl` lo mostra come Personale). I valori (`character`) contano meno: riquadro piccolo sotto, titolo "Abilità che devo migliorare", titolo su una riga sua, elenco numerato e allineato (niente etichette sparse). Sul computer (da 900px) tutto in una schermata senza scorrere (`fitMete`).
+- Mete: in primo piano Professionale (verde) e **Personale** (corallo; nei dati il gruppo si chiama ancora `Privata`, `meteLbl` lo mostra come Personale). Le "Abilità che devo migliorare" (ex Valori) NON stanno più in Mete: sono una nota del Taccuino (`notes/abilita-migliorare`). Sul computer (da 900px) tutto in una schermata senza scorrere (`fitMete`).
 - La grafica precedente è ancora tutta lì: Impostazioni → Aspetto → "Com'era prima" (`config/main.look = 'classico'`).
 - Se Vincenzo dice "torna come prima": metti `look: 'classico'` in `config/main` su Supabase e nell'artifact, senza toccare il codice.
 - Nuovi elementi: controllarli in tutti e due gli aspetti.

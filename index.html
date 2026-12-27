@@ -188,6 +188,8 @@ input,textarea,select{font:inherit;color:inherit}
 .sec-t + .card > .wbox:first-child{margin-top:8px}
 .wbox .chk.hl{margin-bottom:4px}
 .wbox .wbl{position:absolute;top:-10px;left:14px;background:var(--bc);color:#fff;font-size:10.5px;line-height:18px;font-weight:800;letter-spacing:1.2px;padding:0 10px;border-radius:9px}
+/* Vedi spesa: sulla stessa riga di SPESA, a destra */
+.wbox .act.vsp{flex:none;align-self:center;margin:-3px 0;padding:4px 9px;white-space:nowrap}
 .wbox-allenamento{--bc:#111}
 .wbox-crescita{--bc:#1F5FA8}
 .ess-r{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #EEF5F7}
@@ -1167,8 +1169,8 @@ function renderWeek(){
   const closeBox = () => { if (openBox){ h += '</div>'; openBox = null; } };
   fixedV.forEach((it,i) => {
     if (it.box !== openBox){ closeBox(); if (it.box){ openBox = it.box; h += '<div class="wbox wbox-'+esc(it.box)+'"><div class="wbl">'+esc(it.box.toUpperCase())+'</div>'; } }
-    if (it.nochk){ h += '<div class="chk nochk'+(it.hl ? ' hl' : '')+'"><div class="t">'+esc(it.text)+weekCountBar(weekCount(it, ws), it.sog) + weekTotalBar(it) + (it.vsp ? '<div><button class="act wk on" style="margin-top:6px" data-a="spesaOpen">🛒 Vedi spesa</button></div>' : '')+'</div><button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button></div>'; return; }
-    h += chkRow(done.has('fix|'+it.text) || weekAuto(it, ws), 'data-a="weekChk" data-k="fix" data-i="'+i+'"', it.text, (it.alt ? '<span class="alt">ogni 2 sett.</span>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button>', '', it.hl ? 'hl' : '', weekCountBar(weekCount(it, ws), it.sog) + weekTotalBar(it) + (it.vsp ? '<div><button class="act wk on" style="margin-top:6px" data-a="spesaOpen">🛒 Vedi spesa</button></div>' : ''));
+    if (it.nochk){ h += '<div class="chk nochk'+(it.hl ? ' hl' : '')+'"><div class="t">'+esc(it.text)+weekCountBar(weekCount(it, ws), it.sog) + weekTotalBar(it)+'</div>' + (it.vsp ? '<button class="act wk on vsp" data-a="spesaOpen">🛒 Vedi spesa</button>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button></div>'; return; }
+    h += chkRow(done.has('fix|'+it.text) || weekAuto(it, ws), 'data-a="weekChk" data-k="fix" data-i="'+i+'"', it.text, (it.alt ? '<span class="alt">ogni 2 sett.</span>' : '') + (it.vsp ? '<button class="act wk on vsp" data-a="spesaOpen">🛒 Vedi spesa</button>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button>', '', it.hl ? 'hl' : '', weekCountBar(weekCount(it, ws), it.sog) + weekTotalBar(it));
   });
   closeBox();
   if (w.fixed.length && !fixedV.length) h += '<div class="help">Questa settimana nessun impegno fisso.</div>';

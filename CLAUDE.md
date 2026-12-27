@@ -37,3 +37,4 @@ Quindi:
 - Dentro ALIMENTAZIONE la voce si chiama solo "SPESA" e si può spuntare (spesa fatta per la settimana). In CRESCITA: "ALMENO 5 LEZIONI FORMAZIONE FINANZIARIA" e, dal 5 aprile 2027, "ALMENO 50 PAGINE LIBRO".
 - La X di un impegno fisso chiede conferma **due volte** ("Vuoi eliminare…?" poi "Sei sicuro di voler eliminare…?") prima di eliminare.
 - **Allenamento e Crescita** si spuntano **da soli** (barra e cerchietto) in base alla routine (`weekAuto`). **SPESA no**: si spunta solo a mano in Settimana ed è una cosa diversa da "CONTROLLO COSA SERVE PER SPESA" della routine: non collegarle.
+- Il tasto "🛒 Vedi spesa" sta sulla stessa riga di SPESA, a destra prima della X (non sotto).

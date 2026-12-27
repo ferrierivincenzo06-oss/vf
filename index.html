@@ -235,6 +235,7 @@ input,textarea,select{font:inherit;color:inherit}
 .prog.hasg{position:relative;overflow:visible}
 .prog.hasg i{border-radius:99px}
 .wsog{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:#0F172A;border-radius:2px}
+.chk.done .wcnt{display:inline-flex;width:100%;vertical-align:top}
 .wcnt.tot{margin-top:4px}
 .wcnt.tot .prog i{background:#7C3AED}
 .wcnt span{font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap}
@@ -964,6 +965,8 @@ function weekTotalBar(it){
   const p = Math.min(100, Math.round(c / it.tot * 100)); const ok = c >= it.tot;
   return '<div class="wcnt tot'+(ok ? ' ok' : '')+'"><div class="prog"><i style="width:'+p+'%"></i></div><span>'+c+' su '+it.tot+' in totale'+(ok ? ' ✓' : '')+'</span></div>';
 }
+/* impegno fisso con la barra: il cerchietto si spunta da solo quando la routine arriva al numero richiesto (SPESA non ha barra: solo a mano) */
+function weekAuto(it, ws){ const wc = weekCount(it, ws); return !!wc && wc.c >= (it.sog || wc.n); }
 function weekCountBar(wc, sog){
   if (!wc) return '';
   const p = Math.min(100, Math.round(wc.c / wc.n * 100)); const ok = wc.c >= (sog || wc.n);
@@ -1152,7 +1155,7 @@ function renderWeek(){
   const extra = tasksOf('week');
   let total = 0, dn = 0;
   const fixedV = visibleItems(w.fixed, ws);
-  fixedV.forEach(it => { if (it.nochk) return; total++; if (done.has('fix|'+it.text)) dn++; });
+  fixedV.forEach(it => { if (it.nochk) return; total++; if (done.has('fix|'+it.text) || weekAuto(it, ws)) dn++; });
   extra.forEach(t => { total++; if (t.done) dn++; });
   const end = addDays(ws, 6);
   const diff = Math.round((parseD(ws) - parseD(weekStart())) / (7*864e5));
@@ -1165,7 +1168,7 @@ function renderWeek(){
   fixedV.forEach((it,i) => {
     if (it.box !== openBox){ closeBox(); if (it.box){ openBox = it.box; h += '<div class="wbox wbox-'+esc(it.box)+'"><div class="wbl">'+esc(it.box.toUpperCase())+'</div>'; } }
     if (it.nochk){ h += '<div class="chk nochk'+(it.hl ? ' hl' : '')+'"><div class="t">'+esc(it.text)+weekCountBar(weekCount(it, ws), it.sog) + weekTotalBar(it) + (it.vsp ? '<div><button class="act wk on" style="margin-top:6px" data-a="spesaOpen">🛒 Vedi spesa</button></div>' : '')+'</div><button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button></div>'; return; }
-    h += chkRow(done.has('fix|'+it.text), 'data-a="weekChk" data-k="fix" data-i="'+i+'"', it.text, (it.alt ? '<span class="alt">ogni 2 sett.</span>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button>', '', it.hl ? 'hl' : '', weekCountBar(weekCount(it, ws), it.sog) + weekTotalBar(it) + (it.vsp ? '<div><button class="act wk on" style="margin-top:6px" data-a="spesaOpen">🛒 Vedi spesa</button></div>' : ''));
+    h += chkRow(done.has('fix|'+it.text) || weekAuto(it, ws), 'data-a="weekChk" data-k="fix" data-i="'+i+'"', it.text, (it.alt ? '<span class="alt">ogni 2 sett.</span>' : '') + '<button class="x" data-a="fixedDel" data-i="'+it.idx+'" aria-label="Elimina">'+I.x+'</button>', '', it.hl ? 'hl' : '', weekCountBar(weekCount(it, ws), it.sog) + weekTotalBar(it) + (it.vsp ? '<div><button class="act wk on" style="margin-top:6px" data-a="spesaOpen">🛒 Vedi spesa</button></div>' : ''));
   });
   closeBox();
   if (w.fixed.length && !fixedV.length) h += '<div class="help">Questa settimana nessun impegno fisso.</div>';
@@ -2229,6 +2232,7 @@ const A = {
   weekChk(el){
     const w = parseWeek(cfg().week); const k = el.dataset.k; const ws = viewWeek();
     const list = k === 'fix' ? visibleItems(w.fixed, ws) : ((weekGroups(w, ws).find(g => String(g.k) === k) || {}).items || []); const it = list[+el.dataset.i]; if (!it) return;
+    if (k === 'fix' && weekAuto(it, ws)){ toast('Si spunta da solo dalla routine ✓'); return; }
     const doc = Object.assign({done:[]}, S.c.weeks[ws]); doc.done = toggleIn(doc.done, k+'|'+it.text); put('weeks/'+ws, doc); render(true);
   },
   catToggle(el){ const k = el.dataset.k; S.openCat[k] = !S.openCat[k]; render(true); },

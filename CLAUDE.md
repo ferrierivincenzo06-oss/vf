@@ -23,3 +23,9 @@ Quindi:
   - Se lui indica esplicitamente un'altra posizione, segui quella.
 - Prima di fare modifiche, se lui chiede "prima rispondimi", rispondi e aspetta il suo ok.
 - Scrivi a Vincenzo in italiano, semplice.
+
+## Aspetto (dal 27/12/2026)
+- Grafica **colorata** di base: un colore per sezione (blocco CSS "ASPETTO COLORATO" in `index.html`, vale solo con `<html class="cl">`).
+- La grafica precedente è ancora tutta lì: Impostazioni → Aspetto → "Com'era prima" (`config/main.look = 'classico'`).
+- Se Vincenzo dice "torna come prima": metti `look: 'classico'` in `config/main` su Supabase e nell'artifact, senza toccare il codice.
+- Nuovi elementi: controllarli in tutti e due gli aspetti.

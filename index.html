@@ -43,6 +43,7 @@
   pages/alimentazione.plans? [{id,label,from?,to?,intro?,meals:[{emoji,title,tag?,hint?,alts:[testo],free?,prep?}]}] → sottoschede cliccabili (al posto di days)
   pages/mete items[] e subs[] possono avere start?/due?/short?/c?/startNote?/endNote?/noCal? come i tasks (etichette data + segni nel calendario)
   pages/mete items[].subs? [{id,text,done}] (need? = quante ne servono per la meta, se diverso dal numero di voci; sotto-voci spuntabili, si aprono col pulsante subsLabel? es. "Vedi esami"; la meta è fatta quando lo sono tutte; spuntare la meta spunta tutte)
+  pages/mete items[].subs[].prog? {item:'VOCE ROUTINE', tot:N, label?} = barra che conta i giorni in cui la voce della routine è spuntata (come cats[].prog)
   pages/mete items[].details? { title, cols:[..], rows:[{c:[..],hl?}], note } → pulsante "Vedi dettagli"
   notes/<id>  { folder, title, body, updatedAt }
   studio/piano   { giorni:{ 'YYYY-MM-DD':{ blocchi:[{inizio,fine,materia,tipo:'teoria'|'esercizi'|'lezione'|'gruppo'|'recupero'|'ripasso'|'pausa'|'report',cosa,come?,strumenti?}], obiettivo_minimo, nota?, schema?:'pieno', codici } },
@@ -568,6 +569,9 @@ select.field{width:100%;appearance:none}
 .nt-r p{margin:0 0 6px;padding:0 2px;overflow-wrap:anywhere}
 .nt-r .h{font-family:'VF Head',Impact,sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.6px;font-size:18px;line-height:1.2;color:var(--nc);margin:16px 0 8px}
 .nt-r .gap{height:10px}
+.nt-ed{position:sticky;bottom:0;display:flex;justify-content:flex-end;margin-top:6px;pointer-events:none}
+.nt-ed .pill{pointer-events:auto;padding:7px 12px;font-size:12.5px;box-shadow:0 2px 8px rgba(10,50,70,.25)}
+.msb{margin-top:8px}
 .field.nt-t{width:100%;font-family:'VF Head',Impact,sans-serif;font-weight:600;font-size:20px}
 .field.nt-b{margin-top:10px;min-height:320px;font-size:15.5px;font-weight:500;line-height:1.55}
 .spend{background:#FFF1F2;border:2px solid #FECDD3;color:#E11D48;border-radius:20px;padding:16px 14px;margin:0 0 12px;text-align:center;font-weight:800;font-size:21px;line-height:1.3;letter-spacing:.3px;box-shadow:var(--shadow)}
@@ -1212,11 +1216,11 @@ function pjNotes(ms){ const out = []; ms.forEach(m => { const n = m.k === 'start
 function meteDated(){ const out = []; (page('mete').items || []).forEach(x => { if (x.start || x.due) out.push(Object.assign({scope:'list'}, x)); (x.subs || []).forEach(y => { if (y.start || y.due) out.push(Object.assign({scope:'list'}, y)); }); }); return out; }
 function pjMarks(d){ const out = []; Object.values(S.c.tasks || {}).concat(meteDated()).forEach(t => { if (t.scope !== 'list' || t.done || t.noCal) return; if (t.start === d) out.push({t, k:'start'}); if (t.due === d) out.push({t, k:'end'}); }); return out; }
 /* barra di avanzamento di una sezione (cats[].prog = {item:'VOCE ROUTINE', tot:N, label?}): conta i giorni in cui la voce è spuntata */
-function catProgBar(pg){
+function catProgBar(pg, cls){
   const key = x => strip(String(x).toUpperCase()).trim(); const want = key(pg.item);
   let c = 0; Object.keys(S.c.days || {}).forEach(d => { if (pg.from && d < pg.from) return; if (((S.c.days[d] || {}).done || []).some(x => key(x) === want || key(x).startsWith(want+' '))) c++; });
   const p = Math.min(100, Math.round(c / pg.tot * 100)); const ok = c >= pg.tot;
-  return '<div class="cprog wcnt'+(ok ? ' ok' : '')+'"><div class="prog"><i style="width:'+p+'%"></i></div><span>'+c+' su '+pg.tot+' '+esc(pg.label || '')+(ok ? ' ✓' : '')+'</span></div>';
+  return '<div class="'+(cls || 'cprog')+' wcnt'+(ok ? ' ok' : '')+'"><div class="prog"><i style="width:'+p+'%"></i></div><span>'+c+' su '+pg.tot+' '+esc(pg.label || '')+(ok ? ' ✓' : '')+'</span></div>';
 }
 function catBlocks(list, scope){
   const rows = list.map(c => { const ts = tasksOf(scope, c.id); return {c, ts, open: ts.filter(t => !t.done).length}; });
@@ -1494,7 +1498,7 @@ function sheetDpLog(id){
 function sheetMeteSubs(id){
   const it = (page('mete').items || []).find(x => x.id === id); if (!it || !it.subs) return '';
   const sb = it.subs; const sd = sb.filter(y => y.done).length; const nn = it.need || sb.length;
-  let b = '<div class="card">'+progress(Math.min(sd, nn), nn) + sb.map(y => chkRow(y.done, 'data-a="meteSub" data-id="'+it.id+'" data-s="'+y.id+'"', y.text, '<button class="x" data-a="meteSubDel" data-id="'+it.id+'" data-s="'+y.id+'" aria-label="Elimina">'+I.x+'</button>', '', '', dlLabel(y, false))).join('');
+  let b = '<div class="card">'+progress(Math.min(sd, nn), nn) + sb.map(y => chkRow(y.done, 'data-a="meteSub" data-id="'+it.id+'" data-s="'+y.id+'"', y.text, '<button class="x" data-a="meteSubDel" data-id="'+it.id+'" data-s="'+y.id+'" aria-label="Elimina">'+I.x+'</button>', '', '', dlLabel(y, false) + (y.prog ? catProgBar(y.prog, 'msb') : ''))).join('');
   const w = String(it.subsLabel || '').trim().split(/\s+/).pop().toLowerCase(); const one = {esami:'esame', libri:'libro', percorsi:'percorso', viaggi:'viaggio', eventi:'evento'}[w] || 'voce';
   b += '<form class="add" data-f="meteSubAdd" data-id="'+it.id+'"><input name="t" placeholder="Aggiungi '+one+'…" autocomplete="off" data-focus="meteSubAdd"><button aria-label="Aggiungi">'+I.plus+'</button></form></div>';
   b += '<div class="help">Spunta ogni voce quando la completi: quando arrivi al numero che serve, si spunta anche la meta. Con la × togli una voce.</div>';
@@ -2077,7 +2081,7 @@ function sheetMeteItem(id){
 }
 function sheetNote(s){
   const n = s.id ? (S.c.notes[s.id] || {}) : {};
-  if (s.id && !s.edit) return sheetFrame('', '', '<div class="nt-r" '+noteStyle(s.id)+'><div class="ti">'+esc(n.title || 'Senza titolo')+'</div><div class="me">'+esc(noteMeta(n))+'</div>'+noteBodyHTML(n.body)+'</div><div class="btns"><button class="pill" data-a="noteEdit">Modifica</button></div>');
+  if (s.id && !s.edit) return sheetFrame('', '', '<div class="nt-r" '+noteStyle(s.id)+'><div class="ti">'+esc(n.title || 'Senza titolo')+'</div><div class="me">'+esc(noteMeta(n))+'</div>'+noteBodyHTML(n.body)+'</div><div class="nt-ed"><button class="pill" data-a="noteEdit">✏️ Modifica</button></div>');
   let b = '<input class="field nt-t" id="noteTitle" placeholder="Titolo" value="'+esc(n.title||'')+'" data-focus="noteTitle">';
   b += '<textarea class="field nt-b" id="noteBody" placeholder="Scrivi qui… Inizia una riga con - per farne un punto dell’elenco" data-focus="noteBody">'+esc(n.body||'')+'</textarea>';
   b += '<div class="btns">'+(s.id ? '<button class="pill danger" data-a="noteDel" data-id="'+s.id+'">Elimina</button>' : '<button class="pill ghost" data-a="sheetClose">Annulla</button>')+'<button class="pill" data-a="noteSave">Salva</button></div>';

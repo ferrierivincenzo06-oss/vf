@@ -30,6 +30,7 @@ Quindi:
 - Mete: in primo piano Professionale (verde) e **Personale** (corallo; nei dati il gruppo si chiama ancora `Privata`, `meteLbl` lo mostra come Personale). I "Valori e abilità da migliorare" NON stanno più in Mete: sono una nota del Taccuino (`notes/abilita-migliorare`). Sul computer (da 900px) tutto in una schermata senza scorrere (`fitMete`).
 - La grafica precedente è ancora tutta lì: Impostazioni → Aspetto → "Com'era prima" (`config/main.look = 'classico'`).
 - Se Vincenzo dice "torna come prima": metti `look: 'classico'` in `config/main` su Supabase e nell'artifact, senza toccare il codice.
+- Calendario: sabato e domenica hanno lo **stesso sfondo** degli altri giorni (niente riempimento diverso nel weekend).
 - Nuovi elementi: controllarli in tutti e due gli aspetti.
 
 ## Impegni fissi della settimana: riquadri

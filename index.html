@@ -662,6 +662,17 @@ html.cl{--violet:#0987A9;--pink:#2BB5D3;--bg:#E6F4F9;--soft:#E2F2F8;--line:#D9EA
 :where(html.cl) .mete .card.m-val{--gc:#12805C;padding-bottom:14px}
 :where(html.cl) .m-val h3{justify-content:center;font-family:'VF Head',Impact,sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.6px;font-size:17px;color:var(--gc)}
 :where(html.cl) .m-val ol li::marker{color:var(--gc);font-weight:800}
+/* mete sul computer: tre colonne affiancate, tutto visibile senza scorrere */
+@media (min-width:900px){
+:where(html.cl) .mete{padding:calc(12px + var(--st)) 24px calc(96px + var(--sb))}
+:where(html.cl) .mete-in{zoom:var(--mz,1);max-width:calc(1640px / var(--mz,1));display:grid;grid-template-columns:1.15fr 1.15fr .8fr;column-gap:16px;align-items:start}
+:where(html.cl) .mhead,:where(html.cl) .mcard>.prog,:where(html.cl) .mcard>.prog-l{grid-column:1/-1}
+:where(html.cl) .mhead{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-right:70px}
+:where(html.cl) .mete .mhead h1{margin:0}
+:where(html.cl) .mete .mhead .per{margin:0 0 0 8px}
+:where(html.cl) .mcard{display:contents}
+:where(html.cl) .mgrp,:where(html.cl) .mete .card.m-val{margin:10px 0 0;align-self:stretch}
+}
 /* essenziali, taccuino, barra in basso */
 :where(html.cl) .ess-grp{border-color:#CFE4EC}
 :where(html.cl) .ess-grp .ess-sub{color:var(--deep)}
@@ -1782,7 +1793,7 @@ function renderMete(force){
   const el = $('mete');
   if (!S.mete){ el.innerHTML = ''; return; }
   const p = page('mete'); const items = p.items || [];
-  let h = '<div class="mete'+(S.meteAnim?' anim':'')+'"><button class="ibtn close" data-a="closeMete" aria-label="Chiudi">'+I.x+'</button><div class="mete-in"><h1>Mete</h1> <span style="font-size:34px">🎯</span><div class="per">'+esc(p.period || '')+'</div>';
+  let h = '<div class="mete'+(S.meteAnim?' anim':'')+'"><button class="ibtn close" data-a="closeMete" aria-label="Chiudi">'+I.x+'</button><div class="mete-in"><div class="mhead"><h1>Mete</h1> <span style="font-size:34px">🎯</span><div class="per">'+esc(p.period || '')+'</div></div>';
   h += '<div class="card mcard">'+progress(items.filter(x => x.done).length, items.length);
   const gOrd = METE_GROUPS.concat(items.map(x => x.group || '').filter((g, i, a) => !METE_GROUPS.includes(g) && a.indexOf(g) === i));
   let firstG = true;
@@ -1797,8 +1808,16 @@ function renderMete(force){
   const wrap = el.firstElementChild;
   if (wrap && !force && isTyping(wrap)) return;
   const sc = wrap ? wrap.scrollTop : 0;
-  el.innerHTML = h; el.firstElementChild.scrollTop = sc; S.meteAnim = false;
+  el.innerHTML = h; fitMete(); el.firstElementChild.scrollTop = sc; S.meteAnim = false;
 }
+/* sul computer le mete stanno tutte in una schermata: uso la misura più grande che ci sta (dal 130% al 70%) */
+function fitMete(){
+  const w = $('mete').firstElementChild; if (!w) return;
+  w.style.setProperty('--mz', 1);
+  if (isClassic() || !matchMedia('(min-width:900px)').matches) return;
+  for (let z = 1.3; z >= .7; z -= .02){ w.style.setProperty('--mz', z.toFixed(2)); if (w.scrollHeight <= w.clientHeight + 1) break; }
+}
+window.addEventListener('resize', fitMete); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMete);
 
 /* ---------- sheets ---------- */
 function openSheet(s){ if (s.type === 'settings') S.guideOpen = false; S.sheet = s; S.sheetAnim = true; renderSheet(true); S.sheetAnim = false; }

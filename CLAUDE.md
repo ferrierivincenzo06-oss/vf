@@ -34,5 +34,5 @@ Quindi:
 
 ## Impegni fissi della settimana: riquadri
 - Tre riquadri (tag `[riquadro nome]` in `config/main.week`): ALIMENTAZIONE (verde), ALLENAMENTO (nero), CRESCITA (blu; formazione, libri e simili: non Progetti né Mete). Il nome è un'etichetta piccola e **orizzontale** sul bordo in alto (mai in verticale), compatta.
-- Dentro ALIMENTAZIONE la voce si chiama solo "SPESA". In CRESCITA: "ALMENO 5 LEZIONI FORMAZIONE FINANZIARIA" e, dal 5 aprile 2027, "ALMENO 50 PAGINE LIBRO".
+- Dentro ALIMENTAZIONE la voce si chiama solo "SPESA" e si può spuntare (spesa fatta per la settimana). In CRESCITA: "ALMENO 5 LEZIONI FORMAZIONE FINANZIARIA" e, dal 5 aprile 2027, "ALMENO 50 PAGINE LIBRO".
 - La X di un impegno fisso chiede conferma **due volte** ("Vuoi eliminare…?" poi "Sei sicuro di voler eliminare…?") prima di eliminare.

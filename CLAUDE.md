@@ -25,7 +25,8 @@ Quindi:
 - Scrivi a Vincenzo in italiano, semplice.
 
 ## Aspetto (dal 27/12/2026)
-- Grafica **colorata** di base: parte alta azzurrina (`--h`) e sfondo uguali in tutte le sezioni, riquadri bianchi, colore della sezione solo nei dettagli (blocco CSS "ASPETTO COLORATO" in `index.html`, vale solo con `<html class="cl">`).
+- Grafica **nuova, leggera** di base (blocco CSS "ASPETTO NUOVO" in `index.html`, vale solo con `<html class="cl">`): un solo colore principale azzurrino, sfondo sfumato, riquadri bianchi. A Vincenzo NON piacciono: strisce/titoli pieni di colore, un colore diverso per ogni sezione, pagine troppo cariche; ma neanche tutto bianco e vuoto.
+- Mete: tre gruppi con tre colori diversi (Professionale azzurro, Privata corallo, Valori verde).
 - La grafica precedente è ancora tutta lì: Impostazioni → Aspetto → "Com'era prima" (`config/main.look = 'classico'`).
 - Se Vincenzo dice "torna come prima": metti `look: 'classico'` in `config/main` su Supabase e nell'artifact, senza toccare il codice.
 - Nuovi elementi: controllarli in tutti e due gli aspetti.

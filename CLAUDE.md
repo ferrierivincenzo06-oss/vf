@@ -25,7 +25,7 @@ Quindi:
 - Scrivi a Vincenzo in italiano, semplice.
 
 ## Aspetto (dal 27/12/2026)
-- Grafica **colorata** di base: un colore per sezione (blocco CSS "ASPETTO COLORATO" in `index.html`, vale solo con `<html class="cl">`).
+- Grafica **colorata** di base: parte alta azzurrina (`--h`) e sfondo uguali in tutte le sezioni, riquadri bianchi, colore della sezione solo nei dettagli (blocco CSS "ASPETTO COLORATO" in `index.html`, vale solo con `<html class="cl">`).
 - La grafica precedente è ancora tutta lì: Impostazioni → Aspetto → "Com'era prima" (`config/main.look = 'classico'`).
 - Se Vincenzo dice "torna come prima": metti `look: 'classico'` in `config/main` su Supabase e nell'artifact, senza toccare il codice.
 - Nuovi elementi: controllarli in tutti e due gli aspetti.

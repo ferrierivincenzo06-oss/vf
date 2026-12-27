@@ -774,6 +774,40 @@ html.cl .bnav button[data-v=essenziali]{--na:#7B4BC0;--nd:#623C9A;--nt:#EEE3FC}
 :where(html.cl) .bnav-in{gap:4px;padding:5px;box-shadow:0 10px 40px rgba(14,50,70,.28)}
 :where(html.cl) .bnav button{color:var(--nd);background:var(--nt)}
 :where(html.cl) .bnav button.on{background:var(--na);color:#fff}
+/* ritocco 27/12: parte alta azzurrina (--h) e sfondo uguali in tutte le sezioni, riquadri bianchi, colore della sezione solo nei dettagli */
+html.cl[data-sez=tempo]{--h:#0A9FC4;--a:#0888AA;--ad:#06627A;--a05:#F7FAFB;--a1:#E9F4F7;--a2:#CEE7EE;--a3:#ABD7E2;--bg:#DDEDF3;--soft:#E6F3F6;--line:#E3EBEF;--card:#fff;--violet:#0888AA;--pink:#0888AA;--sh:rgba(20,60,80,.13);--shadow:0 4px 16px rgba(20,60,80,.13);--grad:linear-gradient(90deg,#0888AA,#4DA9C2)}
+html.cl .bnav button[data-v=tempo]{--na:#0888AA;--nd:#077490;--nt:#fff}
+html.cl[data-sez=mete]{--h:#0A9FC4;--a:#5A50B8;--ad:#413A84;--a05:#F7FAFB;--a1:#F0EFF9;--a2:#DEDCF1;--a3:#C7C4E7;--bg:#DDEDF3;--soft:#EEEEF8;--line:#E3EBEF;--card:#fff;--violet:#5A50B8;--pink:#5A50B8;--sh:rgba(20,60,80,.13);--shadow:0 4px 16px rgba(20,60,80,.13);--grad:linear-gradient(90deg,#5A50B8,#8881CC)}
+html.cl .bnav button[data-v=mete]{--na:#5A50B8;--nd:#4C449C;--nt:#fff}
+html.cl[data-sez=studio]{--h:#0A9FC4;--a:#2B5FC0;--ad:#1F448A;--a05:#F7FAFB;--a1:#ECF1F9;--a2:#D5DFF2;--a3:#B7C9EA;--bg:#DDEDF3;--soft:#EAEFF9;--line:#E3EBEF;--card:#fff;--violet:#2B5FC0;--pink:#2B5FC0;--sh:rgba(20,60,80,.13);--shadow:0 4px 16px rgba(20,60,80,.13);--grad:linear-gradient(90deg,#2B5FC0,#668CD2)}
+html.cl .bnav button[data-v=studio]{--na:#2B5FC0;--nd:#2551A3;--nt:#fff}
+html.cl[data-sez=soldi]{--h:#0A9FC4;--a:#13805F;--ad:#0E5C44;--a05:#F7FAFB;--a1:#EAF4F1;--a2:#D0E6DF;--a3:#AFD4C9;--bg:#DDEDF3;--soft:#E7F2EF;--line:#E3EBEF;--card:#fff;--violet:#13805F;--pink:#13805F;--sh:rgba(20,60,80,.13);--shadow:0 4px 16px rgba(20,60,80,.13);--grad:linear-gradient(90deg,#13805F,#55A48C)}
+html.cl .bnav button[data-v=soldi]{--na:#13805F;--nd:#106D51;--nt:#fff}
+html.cl[data-sez=fisico]{--h:#0A9FC4;--a:#B9561F;--ad:#853E16;--a05:#F7FAFB;--a1:#F9F0EB;--a2:#F1DDD2;--a3:#E7C6B3;--bg:#DDEDF3;--soft:#F8EEE9;--line:#E3EBEF;--card:#fff;--violet:#B9561F;--pink:#B9561F;--sh:rgba(20,60,80,.13);--shadow:0 4px 16px rgba(20,60,80,.13);--grad:linear-gradient(90deg,#B9561F,#CD855E)}
+html.cl .bnav button[data-v=fisico]{--na:#B9561F;--nd:#9D491A;--nt:#fff}
+html.cl[data-sez=essenziali]{--h:#0A9FC4;--a:#0C7F86;--ad:#095B60;--a05:#F7FAFB;--a1:#E9F3F4;--a2:#CEE5E7;--a3:#ACD3D6;--bg:#DDEDF3;--soft:#E7F2F3;--line:#E3EBEF;--card:#fff;--violet:#0C7F86;--pink:#0C7F86;--sh:rgba(20,60,80,.13);--shadow:0 4px 16px rgba(20,60,80,.13);--grad:linear-gradient(90deg,#0C7F86,#50A3A8)}
+html.cl .bnav button[data-v=essenziali]{--na:#0C7F86;--nd:#0A6C72;--nt:#fff}
+:where(html.cl) .top,:where(html.cl) .main .page-h,:where(html.cl) .side-top,:where(html.cl) .subtabs,:where(html.cl) .main[data-v=tempo]::before,:where(html.cl) .mete::before{background:var(--h)}
+:where(html.cl) .card>h3{background:var(--ht,var(--a));color:#fff}
+:where(html.cl) .card>h3 .sub,:where(html.cl) .card>h3 .mini{color:#fff}
+:where(html.cl) .card>h3 .st-sesw{color:var(--ink)}
+:where(html.cl) .card[style*="--ht"]>h3{color:var(--ink)}
+:where(html.cl) .seg{background:#fff}
+:where(html.cl) .seg.st-seg{box-shadow:0 0 0 8px var(--bg)}
+:where(html.cl) .sec-t,:where(html.cl) .main>.help{color:#3B5561}
+:where(html.cl) .mgrp,:where(html.cl) .ess-grp{background:#fff;border:1.5px solid var(--gc,var(--a3));overflow:hidden}
+:where(html.cl) .mgrp.m-prof{--gc:#2B5FC0}
+:where(html.cl) .mgrp.m-priv{--gc:#5A50B8}
+:where(html.cl) .mgrp.m-prof .act{background:#D5DFF2}
+:where(html.cl) .ess-grp .ess-sub{margin:-4px -12px 2px;padding:8px 12px;background:var(--a2);color:var(--ad)}
+:where(html.cl) .ess-spesa{background:#E3F5EA}:where(html.cl) .ess-online{background:#E6F0FC}:where(html.cl) .ess-comprare{background:#FFF0DF}
+:where(html.cl) .subseg .sc{background:#fff}:where(html.cl) .subseg .sc::before{border-bottom-color:#fff}:where(html.cl) .subseg button.on{background:var(--a2)}
+:where(html.cl) .rside{--h:#0A9FC4;--a:#0888AA;--ad:#0B4A60;--a2:#C9DEE8;--a3:#9FC3D2;--bg:#DDEDF3}
+:where(html.cl) .top .ibtn,:where(html.cl) .top .nbtn,:where(html.cl) .side-top .ibtn{background:#fff;color:#0B5F77}
+:where(html.cl) .top .ibtn.on,:where(html.cl) .top .nbtn.on{background:#0B5F77;color:#fff}
+:where(html.cl) .wktab,:where(html.cl) .subtabs button{background:rgba(255,255,255,.3);color:#06384A}
+:where(html.cl) .wktab.on,:where(html.cl) .subtabs button.on{background:#fff;color:#0B5F77}
+:where(html.cl) .mete .per{font-weight:700}
 </style>
 </head>
 <body>
@@ -1086,7 +1120,7 @@ function progress(done, total){
 
 /* ---------- main render ---------- */
 /* aspetto: colorato (di base) oppure "classico" = com'era prima del 27/12/2026 */
-const SEZ_COL = {tempo:'#0B7396', mete:'#B82E6B', studio:'#3D4FC4', soldi:'#12805C', fisico:'#C04A14', essenziali:'#7B4BC0'};
+const SEZ_COL = {tempo:'#0888AA', mete:'#5A50B8', studio:'#2B5FC0', soldi:'#13805F', fisico:'#B9561F', essenziali:'#0C7F86'};
 const isClassic = () => (S.c.config.main ? S.c.config.main.look : lsGet('look', '')) === 'classico';
 /* colore schiarito verso il bianco (p = quanto colore resta) */
 function tint(c, p){ const n = parseInt(String(c).slice(1), 16); return isNaN(n) ? '#fff' : 'rgb('+[n>>16&255, n>>8&255, n&255].map(x => Math.round(x*p + 255*(1-p))).join(',')+')'; }
@@ -1094,7 +1128,7 @@ function applyLook(){
   const cl = !isClassic(); const sez = S.mete ? 'mete' : SEZ_COL[S.view] ? S.view : 'tempo'; const r = document.documentElement;
   if (S.c.config.main) lsSet('look', S.c.config.main.look || '');
   r.classList.toggle('cl', cl); r.dataset.sez = sez; $('main').dataset.v = S.view;
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = cl ? SEZ_COL[sez] : '#F1F8FA';
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = cl ? '#0A9FC4' : '#F1F8FA';
 }
 function render(force){
   applyLook();

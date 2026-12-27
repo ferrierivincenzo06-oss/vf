@@ -608,78 +608,112 @@ select.field{width:100%;appearance:none}
 /* ===== ASPETTO NUOVO, leggero (27/12/2026) =====
    Vale solo con <html class="cl">. Senza quella classe VF torna identica alla grafica originale.
    Si sceglie da Impostazioni → Aspetto (config/main.look: "classico" = originale, assente = nuovo).
-   Regole: un solo colore principale (azzurrino), sfondo sfumato, riquadri bianchi, niente strisce piene.
+   Regole: un solo colore principale (azzurro, tinta unita), riquadri chiari con contorno quasi nero (--edge), niente strisce piene.
    Colori diversi solo per distinguere: fasce del giorno, i 3 gruppi di Mete, categorie, materie. */
-html.cl{--violet:#0987A9;--pink:#2BB5D3;--bg:#E6F4F9;--soft:#E2F2F8;--line:#D9EAF0;--muted:#60757F;--deep:#0B5F77;--shadow:0 4px 18px rgba(20,95,125,.10);--sky-bg:linear-gradient(180deg,#B5E2F2 0,#D3EDF6 170px,#E6F4F9 420px)}
+html.cl{--violet:#066C8B;--pink:#0E8FB3;--bg:#A3D3E5;--soft:#D3EAF2;--line:#C6DCE4;--muted:#48606B;--deep:#07465A;--edge:#17303B;--shadow:0 3px 10px rgba(10,50,70,.14);--sky-bg:#A3D3E5}
 :where(html.cl) .app,:where(html.cl) .mete,:where(html.cl) .side,:where(html.cl) .rside{background:var(--sky-bg)}
 :where(html.cl) .top{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-:where(html.cl) .logo{background:none;-webkit-text-fill-color:#0987A9;color:#0987A9}
+:where(html.cl) .logo{background:none;-webkit-text-fill-color:var(--deep);color:var(--deep)}
 :where(html.cl) .page-h h1,:where(html.cl) .mete h1{font-family:'VF Head',Impact,sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--deep);line-height:1.2}
 :where(html.cl) .page-h h1{font-size:28px}
 :where(html.cl) .mete h1{font-size:40px;background:none;-webkit-text-fill-color:var(--deep)}
-:where(html.cl) .mete .per,:where(html.cl) .sec-t{color:#3F6473}
+:where(html.cl) .mete .per,:where(html.cl) .sec-t,:where(html.cl) .mcard>.prog-l{color:#1D3F4D}
 :where(html.cl) .card{border-radius:20px;padding:16px}
+/* contorni quasi neri: staccano i riquadri dallo sfondo */
+:where(html.cl) .card,:where(html.cl) .cal,:where(html.cl) .cat,:where(html.cl) .seg,:where(html.cl) .bnav-in,:where(html.cl) .fold,:where(html.cl) .nt-c,:where(html.cl) .nt-r .li,:where(html.cl) .banner,:where(html.cl) .subseg .sc,:where(html.cl) .dayfill,:where(html.cl) .daynote,:where(html.cl) .daynote-card,:where(html.cl) .db-g,:where(html.cl) .guide-btn{border:1.5px solid var(--edge)}
+:where(html.cl) .ibtn,:where(html.cl) .nbtn{border:1.5px solid var(--edge)}
+:where(html.cl) .ibtn.close{border-width:1.5px}
+:where(html.cl) .cat.gb{border-top-width:0}
+:where(html.cl) .guide-btn.open{border:0}
+:where(html.cl) .sheet .card .x,:where(html.cl) .chk .x,:where(html.cl) .cat-h .chev{color:#5D7580}
+:where(html.cl) .box,:where(html.cl) .msub .sbox,:where(html.cl) .st-b .box{border-color:#5F7F8C;background:#fff}
+:where(html.cl) .add input,:where(html.cl) .field,:where(html.cl) .cin,:where(html.cl) .rin{border-color:#7FA0AD;background:#fff}
+:where(html.cl) .prog{background:#CFE3EB}
+:where(html.cl) .prog i{background:var(--violet)}
+:where(html.cl) .chk .dl span.nd{color:#4F646E;background:#E3EAED}
+:where(html.cl) .spend{border-color:#C2183A;color:#C2183A}
+:where(html.cl) .sheet{border-top:1.5px solid var(--edge)}
 :where(html.cl) .card h3{color:var(--deep);font-size:16px}
-:where(html.cl) .main>.help,:where(html.cl) .side-body>.help{color:#4A6875}
+:where(html.cl) .main>.help,:where(html.cl) .side-body>.help,:where(html.cl) .sheet>.help,:where(html.cl) .sheet-h h2 small,:where(html.cl) .empty{color:#1D3F4D}
 :where(html.cl) .seg.st-seg{box-shadow:0 3px 14px rgba(20,95,125,.16)}
-:where(html.cl) .chk.done .t{color:#82959D}
+:where(html.cl) .chk.done .t{color:#6B808A}
 /* calendario */
-:where(html.cl) .grid,:where(html.cl) .day{border-color:#DDECF2}
+:where(html.cl) .grid,:where(html.cl) .day{border-color:#9FBFCC}
+:where(html.cl) .wd,:where(html.cl) .legend{color:#36525E}
+:where(html.cl) .day .rw svg circle.bg{stroke:#C9DEE6}
 :where(html.cl) .cal-h h2{color:var(--deep)}
-:where(html.cl) .day:where(:nth-child(7n),:where(html.cl) :nth-child(7n-1)){background:#F1F9FC}
+:where(html.cl) .day:where(:nth-child(7n),:where(html.cl) :nth-child(7n-1)){background:#E4F2F8}
 /* barra laterale */
-:where(html.cl) .wktab{border-color:var(--violet)}
+:where(html.cl) .side,:where(html.cl) .rside{border-right:1.5px solid var(--edge)}
+:where(html.cl) .side-body .card{background:#E1F0F6}
+:where(html.cl) .side-body .card .act.wk{border:1px solid rgba(23,48,59,.25)}
+:where(html.cl) .side-body .card .prog{background:#fff}
+:where(html.cl) .side-body .card .wnav .ibtn{background:#fff}
+:where(html.cl) .side-body .wbox{background:#F3F9FB}
+:where(html.cl) .side-body .wbox .prog{background:#CFE3EB}
+:where(html.cl) .side-body .chk + .chk{border-top-color:#B4CFDA}
+:where(html.cl) .side-body .add input{border-color:var(--edge)}
+:where(html.cl) .wbox .chk.hl{background:#CDEEDD}
+:where(html.cl) .subtabs button{color:#1D3F4D}
+:where(html.cl) .pill.ghost{border:1.5px solid var(--edge);background:#E1F0F6;color:var(--deep)}
+:where(html.cl) .wktab{border-color:var(--edge)}
 :where(html.cl) .wktab.on{background:var(--violet)}
-:where(html.cl) .subtabs{border-bottom-color:#A9D3E2}
+:where(html.cl) .subtabs{border-bottom-color:#6FA9BE}
 :where(html.cl) .subtabs button.on{border-bottom-color:var(--violet)}
 :where(html.cl) .cat{background:var(--ct,#fff)}
-:where(html.cl) .cat.zero{background:#fff}
+:where(html.cl) .cat.zero{background:#D5E3E9}
 :where(html.cl) .cat .ring{background:#fff;border-radius:50%}
-:where(html.cl) .cat-h .ct,:where(html.cl) .cat-h .chev{color:#60757F}
-:where(html.cl) .cat-b{background:#fff;padding-top:6px}
+:where(html.cl) .cat-h .ct,:where(html.cl) .cat-h .chev{color:#3E5560}
+:where(html.cl) .cat-b{background:rgba(255,255,255,.72);padding-top:6px}
+:where(html.cl) .cat .cprog .prog{background:#fff}
 :where(html.cl) .wbox .chk.hl{border-color:transparent}
 /* giorno: tinta leggera per ogni fascia */
 :where(html.cl) .sheet-h h2{color:var(--deep)}
 :where(html.cl) .sheet .grp.tt{margin:12px -8px 0;padding:10px 10px 4px;border-radius:16px;background:var(--gb,#F1F8FB)}
 :where(html.cl) .sheet .grp.tt .grp-t{color:var(--gc,var(--deep))}
-:where(html.cl) .grp-t::before,:where(html.cl) .grp-t::after{border-top:1.5px solid currentColor;opacity:.22}
+:where(html.cl) .grp-t::before,:where(html.cl) .grp-t::after{border-top:1.5px solid currentColor;opacity:.4}
 :where(html.cl) .sheet .grp.tt .chk + .chk{border-top-color:rgba(20,70,90,.08)}
-:where(html.cl) .grp.f-mattina{--gc:#946200;--gb:#FFF8E3}
-:where(html.cl) .grp.f-giornata{--gc:#0E6FA6;--gb:#EDF7FD}
-:where(html.cl) .grp.f-pomeriggio{--gc:#B4491F;--gb:#FEF2EC}
-:where(html.cl) .grp.f-sera{--gc:#4B4FA8;--gb:#F2F2FC}
-:where(html.cl) .grp.f-tutto{--gc:#0F7455;--gb:#EDF9F3}
+:where(html.cl) .grp.f-mattina{--gc:#7A5000;--gb:#FFF1C9}
+:where(html.cl) .grp.f-giornata{--gc:#0E6FA6;--gb:#DDEFFA}
+:where(html.cl) .grp.f-pomeriggio{--gc:#9C3A14;--gb:#FCE4D9}
+:where(html.cl) .grp.f-sera{--gc:#4B4FA8;--gb:#E4E5F8}
+:where(html.cl) .grp.f-tutto{--gc:#0F7455;--gb:#DAF2E6}
 :where(html.cl) .sheet .grp .chk.ext{background:#fff;box-shadow:inset 3px 0 0 #F5A524;padding-left:10px}
-/* mete: tre riquadri, tre colori */
-:where(html.cl) .mcard{background:none;box-shadow:none;padding:0}
+/* mete: Professionale e Personale in primo piano; i valori sono una striscia più piccola sotto */
+:where(html.cl) .mcard{background:none;box-shadow:none;padding:0;border:0}
+:where(html.cl) .mete .chk:not(.done) .dl{display:flex}
 :where(html.cl) .mcard>.prog{background:#fff}
-:where(html.cl) .mcard>.prog-l{color:#3F6473}
-:where(html.cl) .mgrp,:where(html.cl) .mete .card.m-val{background:#fff;border-radius:20px;border-top:4px solid var(--gc,var(--violet));box-shadow:var(--shadow);padding:14px 16px 6px;margin:14px 0 0}
-:where(html.cl) .mgrp .grp-t{margin:0 0 4px!important;color:var(--gc)}
+:where(html.cl) .mgrp,:where(html.cl) .mete .card.m-val{background:#fff;border-radius:20px;border:1.5px solid var(--edge);border-top:6px solid var(--gc,var(--violet));box-shadow:var(--shadow);padding:14px 16px 6px;margin:14px 0 0}
+:where(html.cl) .mgrp .grp-t{margin:0 0 6px!important;color:var(--gc);font-size:23px}
 :where(html.cl) .mgrp .act{color:var(--gc);background:var(--gb)}
-:where(html.cl) .mgrp.m-prof{--gc:#0987A9;--gb:#E2F2F8}
+:where(html.cl) .mgrp.m-prof{--gc:#066C8B;--gb:#E2F2F8}
 :where(html.cl) .mgrp.m-priv{--gc:#C4532B;--gb:#FDEDE6}
-:where(html.cl) .mete .card.m-val{--gc:#12805C;padding-bottom:14px}
-:where(html.cl) .m-val h3{justify-content:center;font-family:'VF Head',Impact,sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.6px;font-size:17px;color:var(--gc)}
-:where(html.cl) .m-val ol li::marker{color:var(--gc);font-weight:800}
-/* mete sul computer: tre colonne affiancate, tutto visibile senza scorrere */
-@media (min-width:900px){
-:where(html.cl) .mete{padding:calc(12px + var(--st)) 24px calc(96px + var(--sb))}
-:where(html.cl) .mete-in{zoom:var(--mz,1);max-width:calc(1640px / var(--mz,1));display:grid;grid-template-columns:1.15fr 1.15fr .8fr;column-gap:16px;align-items:start}
-:where(html.cl) .mhead,:where(html.cl) .mcard>.prog,:where(html.cl) .mcard>.prog-l{grid-column:1/-1}
-:where(html.cl) .mhead{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-right:70px}
-:where(html.cl) .mete .mhead h1{margin:0}
-:where(html.cl) .mete .mhead .per{margin:0 0 0 8px}
-:where(html.cl) .mcard{display:contents}
-:where(html.cl) .mgrp,:where(html.cl) .mete .card.m-val{margin:10px 0 0;align-self:stretch}
-}
+:where(html.cl) .mgrp.m-priv{--gc:#A93F1A}
+:where(html.cl) .mete .card.m-val{--gc:#1D3F4D;border-top:1.5px solid var(--edge);background:#D9ECF3;box-shadow:none;padding:12px 14px}
+:where(html.cl) .m-val h3{margin:0 0 8px;font-size:13.5px;color:#1D3F4D}
+:where(html.cl) .mete .m-val ol{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px;line-height:1.35}
+:where(html.cl) .m-val ol li{background:#fff;border-radius:10px;padding:5px 10px;font-size:13px}
 /* essenziali, taccuino, barra in basso */
-:where(html.cl) .ess-grp{border-color:#CFE4EC}
+:where(html.cl) .ess-grp{border-color:var(--edge)}
 :where(html.cl) .ess-grp .ess-sub{color:var(--deep)}
 :where(html.cl) .nt-h{color:var(--deep)}
 :where(html.cl) .bnav button.on{background:var(--violet);color:#fff}
 :where(html.cl) .dayfill{background:#fff}
 :where(html.cl) .subseg button.on{background:var(--soft);color:var(--deep)}
+/* mete sul computer: due colonne grandi e i valori sotto, tutto visibile senza scorrere */
+@media (min-width:900px){
+:where(html.cl) .mete{padding:calc(12px + var(--st)) 24px calc(96px + var(--sb))}
+:where(html.cl) .mete-in{zoom:var(--mz,1);max-width:calc(1640px / var(--mz,1));display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:start}
+:where(html.cl) .mhead,:where(html.cl) .mcard>.prog,:where(html.cl) .mcard>.prog-l,:where(html.cl) .mete .card.m-val{grid-column:1/-1}
+:where(html.cl) .mhead{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-right:70px}
+:where(html.cl) .mete .mhead h1{margin:0}
+:where(html.cl) .mete .mhead .per{margin:0 0 0 8px}
+:where(html.cl) .mcard{display:contents}
+:where(html.cl) .mgrp{margin:10px 0 0;align-self:stretch}
+:where(html.cl) .mete .card.m-val{margin:12px 0 0;display:flex;align-items:center;gap:14px;padding:9px 14px}
+:where(html.cl) .m-val h3{margin:0;flex:none}
+}
+:where(html.cl) .nt-new{background:#E1F0F6;border:1.5px dashed var(--edge)}
 </style>
 </head>
 <body>
@@ -748,6 +782,7 @@ const strip = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g,'');
 const fmt = (s, o) => parseD(s).toLocaleDateString('it-IT', o);
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const METE_GROUPS = ['Professionale', 'Privata'];
+const meteLbl = g => g === 'Privata' ? 'Personale' : g; /* nei dati il gruppo resta 'Privata', a schermo si legge Personale */
 const DAYS_IT = ['DOMENICA','LUNEDÌ','MARTEDÌ','MERCOLEDÌ','GIOVEDÌ','VENERDÌ','SABATO'];
 const WEEK_ORDER = [1,2,3,4,5,6,0];
 function lsGet(k, d){ try { const v = localStorage.getItem('vf_'+k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } }
@@ -999,7 +1034,7 @@ function applyLook(){
   const cl = !isClassic();
   if (S.c.config.main) lsSet('look', S.c.config.main.look || '');
   document.documentElement.classList.toggle('cl', cl);
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = cl ? '#B5E2F2' : '#F1F8FA';
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = cl ? '#A3D3E5' : '#F1F8FA';
 }
 function render(force){
   applyLook();
@@ -1197,7 +1232,7 @@ function catBlocks(list, scope){
   return rows.map(({c, ts, open, glue}) => {
     const key = scope+':'+c.id; const isOpen = !!S.openCat[key]; const col = catColor(c.id);
     const isSt = c.id === 'studio';
-    let h = '<div class="cat'+(isOpen?' open':'')+(open?'':' zero')+(glue?' '+glue:'')+'" style="--ct:'+tint(col, .1)+'"><button class="cat-h" data-a="catToggle" data-k="'+esc(key)+'"><span class="ring">'+ring(open ? 1 : 0, col, 38, open, open ? '#E8F2F5' : '#CDD6DB')+'</span><span class="nm">'+esc(c.name)+'</span><span class="ct">'+(ts.length ? (ts.length-open)+'/'+ts.length : '')+'</span><span class="chev">'+I.chev+'</span></button>'+'';
+    let h = '<div class="cat'+(isOpen?' open':'')+(open?'':' zero')+(glue?' '+glue:'')+'" style="--ct:'+tint(col, .22)+'"><button class="cat-h" data-a="catToggle" data-k="'+esc(key)+'"><span class="ring">'+ring(open ? 1 : 0, col, 38, open, open ? '#E8F2F5' : '#CDD6DB')+'</span><span class="nm">'+esc(c.name)+'</span><span class="ct">'+(ts.length ? (ts.length-open)+'/'+ts.length : '')+'</span><span class="chev">'+I.chev+'</span></button>'+'';
     if (scope === 'list' && c.prog) h += catProgBar(c.prog);
     if (isOpen){
       h += '<div class="cat-b">';
@@ -1798,12 +1833,12 @@ function renderMete(force){
   const gOrd = METE_GROUPS.concat(items.map(x => x.group || '').filter((g, i, a) => !METE_GROUPS.includes(g) && a.indexOf(g) === i));
   let firstG = true;
   gOrd.forEach(g => { const gi = items.filter(x => (x.group || '') === g); if (!gi.length) return;
-    h += '<div class="mgrp'+(g === 'Professionale' ? ' m-prof' : g === 'Privata' ? ' m-priv' : '')+'">'; if (g) h += '<div class="grp-t" style="margin-top:'+(firstG ? '6px' : '18px')+'">'+esc(g)+'</div>'; firstG = false;
+    h += '<div class="mgrp'+(g === 'Professionale' ? ' m-prof' : g === 'Privata' ? ' m-priv' : '')+'">'; if (g) h += '<div class="grp-t" style="margin-top:'+(firstG ? '6px' : '18px')+'">'+esc(meteLbl(g))+'</div>'; firstG = false;
     gi.forEach(x => { const sb = x.subs || []; const sd = sb.filter(y => y.done).length;
       h += chkRow(x.done, 'data-a="meteChk" data-id="'+x.id+'"', x.text, (sb.length ? '<span class="mcnt">'+sd+'/'+(x.need || sb.length)+'</span><button class="act" data-a="meteSubs" data-id="'+x.id+'">'+esc(x.subsLabel || 'Vedi voci')+'</button>' : '') + (x.details ? '<button class="act" data-a="meteDet" data-id="'+x.id+'">Vedi dettagli</button>' : ''), '', '', dlLabel(x, false)); }); h += '</div>'; });
   if (!items.length) h += '<div class="empty">Nessuna meta. Aggiungile da Impostazioni → Modifica mete.</div>';
   h += '</div>';
-  if ((p.character || []).length) h += '<div class="card m-val"><h3>'+esc(p.characterTitle || 'Valori')+'</h3><ol>'+p.character.map(c => '<li>'+esc(c)+'</li>').join('')+'</ol></div>';
+  if ((p.character || []).length) h += '<div class="card m-val"><h3>'+esc(!p.characterTitle || p.characterTitle === 'Valori' ? 'La persona che voglio essere' : p.characterTitle)+'</h3><ol>'+p.character.map(c => '<li>'+esc(c)+'</li>').join('')+'</ol></div>';
   h += '</div></div>';
   const wrap = el.firstElementChild;
   if (wrap && !force && isTyping(wrap)) return;
@@ -1963,7 +1998,7 @@ function sheetSettings(){
   let b = guideHTML() + '<div class="card"><h3>📦 Backup</h3><div class="help" style="margin-top:0">'+(lb ? 'Ultimo backup: <b>'+esc(new Date(lb).toLocaleString('it-IT',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}))+'</b>' : 'Non hai ancora scaricato nessun backup.')+'<br>Il backup automatico lo fa Claude <b>ogni domenica</b> nella cartella <b>VF Backup</b> di Google Drive, con notifica sul telefono. Qui puoi scaricarne uno in più quando vuoi.</div>';
   b += '<div class="btns"><button class="pill" data-a="backupDl">Scarica backup</button><button class="pill ghost" data-a="backupRestore">Ripristina backup</button><button class="pill ghost" data-a="logout">Esci dall’account</button></div></div>';
   b += '<div class="card"><h3>🎨 Aspetto</h3><div class="help" style="margin-top:0">Scegli come vedere VF. Cambia solo la grafica, i tuoi dati restano uguali.</div><div class="btns"><button class="pill'+(isClassic() ? ' ghost' : '')+'" data-a="look" data-k="">Nuovo</button><button class="pill'+(isClassic() ? '' : ' ghost')+'" data-a="look" data-k="classico">Com’era prima</button></div></div>';
-  b += '<div class="card"><h3>🎯 Mete</h3><div class="help" style="margin-top:0">Aggiungi, cambia o togli le mete (Professionale e Privata) e i Valori. Nella pagina Mete si possono solo spuntare.</div><div class="btns"><button class="pill ghost" data-a="meteAllEdit">Modifica mete</button></div></div>';
+  b += '<div class="card"><h3>🎯 Mete</h3><div class="help" style="margin-top:0">Aggiungi, cambia o togli le mete (Professionale e Personale) e i valori. Nella pagina Mete si possono solo spuntare.</div><div class="btns"><button class="pill ghost" data-a="meteAllEdit">Modifica mete</button></div></div>';
   b += '<div class="card"><h3>🔁 Routine e settimana</h3><div class="help" style="margin-top:0">Cambia le voci della routine di ogni giorno (lunedì, martedì, mercoledì, giovedì, venerdì, sabato, domenica) e gli impegni fissi della settimana.</div><div class="btns"><button class="pill ghost" data-a="routineEdit">Modifica routine e settimana</button></div></div>';
   b += '<div class="card"><h3>💵 Soldi</h3><div class="help" style="margin-top:0">Cambia le voci da fare ogni mese nella sezione Soldi.</div><div class="btns"><button class="pill ghost" data-a="soldiEdit">Modifica soldi</button></div></div>';
   b += '<div class="card"><h3>🧹 Pulisci fatti</h3><div class="help" style="margin-top:0">Toglie tutti gli impegni già spuntati (Settimana, Personali e Progetti). Non parte mai da sola: la fai tu quando vuoi.'+(cfg().lastCleanup ? ' Ultima pulizia: '+esc(new Date(cfg().lastCleanup).toLocaleDateString('it-IT',{day:'numeric',month:'long'}))+'.' : '')+'</div><div class="btns"><button class="pill pink" data-a="cleanDone">Pulisci fatti ('+doneListCount()+')</button></div></div>';
@@ -1973,8 +2008,8 @@ function sheetMeteAll(){
   const p = page('mete'); const items = p.items || [];
   const lines = g => items.filter(x => (x.group || 'Privata') === g).map(x => x.text).join('\n');
   let b = '<label class="lb">Titolo sotto “Mete”</label><input class="field" style="width:100%" id="metePeriod" value="'+esc(p.period || '')+'">';
-  METE_GROUPS.forEach(g => { b += '<label class="lb" style="margin-top:14px">'+g+'</label><textarea class="field" id="meteTa'+g+'" style="min-height:170px">'+esc(lines(g))+'</textarea>'; });
-  b += '<label class="lb" style="margin-top:14px">'+esc(p.characterTitle || 'Valori')+'</label><textarea class="field" id="meteTaVal" style="min-height:150px">'+esc((p.character || []).join('\n'))+'</textarea>';
+  METE_GROUPS.forEach(g => { b += '<label class="lb" style="margin-top:14px">'+meteLbl(g)+'</label><textarea class="field" id="meteTa'+g+'" style="min-height:170px">'+esc(lines(g))+'</textarea>'; });
+  b += '<label class="lb" style="margin-top:14px">'+esc(p.characterTitle || 'Valori')+' · la persona che voglio essere</label><textarea class="field" id="meteTaVal" style="min-height:150px">'+esc((p.character || []).join('\n'))+'</textarea>';
   b += '<div class="help">Una meta per riga. Per aggiungerne una scrivi una riga nuova, per toglierla cancella la riga. Se cambi il testo di una meta (senza spostarla di riga) restano la spunta, le voci “Vedi…” e le date.</div>';
   b += '<div class="btns"><button class="pill ghost" data-a="sheetClose">Annulla</button><button class="pill" data-a="meteAllSave">Salva</button></div>';
   return sheetFrame('Modifica mete', '', b);
@@ -2044,7 +2079,7 @@ function sheetMeteItem(id){
   const it = (page('mete').items || []).find(x => x.id === id); if (!it) return '';
   if (S.meteGrp == null) S.meteGrp = it.group || 'Privata';
   let b = '<label class="lb">Meta</label><input class="field" style="width:100%" id="meteText" value="'+esc(it.text)+'" data-focus="meteText">';
-  b += '<label class="lb" style="margin-top:14px">Sezione</label><div class="btns" style="justify-content:flex-start;margin-top:4px">' + METE_GROUPS.map(g => '<button class="pill'+(S.meteGrp === g ? '' : ' ghost')+'" data-a="meteGrp" data-g="'+g+'">'+(S.meteGrp === g ? '✓ ' : '')+g+'</button>').join('') + '</div>';
+  b += '<label class="lb" style="margin-top:14px">Sezione</label><div class="btns" style="justify-content:flex-start;margin-top:4px">' + METE_GROUPS.map(g => '<button class="pill'+(S.meteGrp === g ? '' : ' ghost')+'" data-a="meteGrp" data-g="'+g+'">'+(S.meteGrp === g ? '✓ ' : '')+meteLbl(g)+'</button>').join('') + '</div>';
   b += '<div class="btns"><button class="pill danger" data-a="meteDel" data-id="'+id+'">Elimina</button><button class="pill" data-a="meteSave" data-id="'+id+'">Salva</button></div>';
   return sheetFrame('Meta', '', b);
 }

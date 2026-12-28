@@ -22,7 +22,7 @@
                  week (testo: "LUNEDÌ" ... "DOMENICA", "IMPEGNI FISSI" come intestazioni),
                  cats:[{id,name,kind:'pers'|'proj'}], noteFolders:[{id,name}], look?:'classico' (grafica di prima; assente o vuoto = nuova), lastBackup, lastCleanup }
   days/<YYYY-MM-DD>   { done:[testo voce routine], hidden:[voci routine tolte solo quel giorno],
-                        extras:[{id,text,done, after?:testo voce routine dopo cui sta ('' = in cima); assente = in Altri impegni, before?:testo della prima voce di una fascia: l'impegno sta in cima a quella fascia, sotto il titolo (ha la precedenza su after)}],
+                        extras:[{id,text,done, after?:testo voce routine dopo cui sta ('' = in cima); assente = in Altri impegni, before?:testo della prima voce di una fascia: l'impegno sta in cima a quella fascia, sotto il titolo (ha la precedenza su after), from?:id del task (aggiunto da Settimana → Altri impegni con “+ Aggiungi a giorno routine”)}],
                         note?:testo libero (note del giorno; nel calendario puntino viola),
                         fill?:true (giorno "riempito" di azzurro nel calendario, es. giorni fuori casa),
                         border?:true (solo contorno verde acqua nel calendario, giorni particolari; esclude fill) }
@@ -525,6 +525,17 @@ select.field{width:100%;appearance:none}
 .mwk.past .mft{color:var(--muted)}
 .mft i{font-style:normal;color:var(--muted);font-weight:600}
 .mwk.two{cursor:default}
+/* Settimana → Altri impegni: "+ Aggiungi a giorno routine" e calendario per scegliere il giorno */
+.rtadd{display:block;width:fit-content;margin-top:6px;font-size:12px;font-weight:700;text-align:left;color:var(--violet);background:#fff;border:1.5px solid var(--violet);border-radius:10px;padding:6px 10px}
+.rtadd:not(.on){white-space:nowrap}
+.rtadd.on{color:#0B6B4A;background:#E3F7EF;border-color:var(--mint)}
+.dpk{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dpk button{height:46px;border-radius:12px;border:1.5px solid #C6DCE4;background:#fff;font-weight:700;font-size:15px}
+.dpk button.wk{background:#E0F2FE;border-color:#BAE6FD}
+.dpk button.o{color:#5D7580;font-weight:600}
+.dpk button.t{border-color:var(--violet);border-width:2.5px}
+.dpk button.on{background:#0E8A60;border-color:#0E8A60;color:#fff}
+.dpk button:disabled{opacity:.4;cursor:default}
 .mwk.two .mft{display:flex;gap:6px;justify-content:center}
 .mbt{flex:1;max-width:150px;border-radius:9px;padding:4px 6px;background:#fff;border:1px solid #BAE6FD;cursor:pointer}
 .mwk:not(.az) .mbt{background:#F0F9FF}
@@ -1189,8 +1200,10 @@ function weekOthers(){
   ts.forEach(t => {
     const c = all.find(x => x.id === t.cat);
     const sub = dlLabel(t.fromId ? S.c.tasks[t.fromId] : t, false);
+    const rd = t.done ? [] : routineDaysOf(t.id);
+    const rb = t.done ? '' : '<button class="rtadd'+(rd.length ? ' on' : '')+'" data-a="taskToDay" data-id="'+t.id+'">'+(rd.length ? '✓ In routine: '+esc(rd.map(d => fmt(d, {weekday:'short', day:'numeric', month:'short'})).join(', ')) : '+ Aggiungi a giorno routine')+'</button>';
     const pc = c ? [catColor(c.id), CAT_DARK.includes(catColor(c.id)) ? '#0B2733' : '#fff'] : ['#EEF2F5','#55707C'];
-    h += chkRow(t.done, 'data-a="taskChk" data-id="'+t.id+'"', t.text, '<span class="act wk on wsecl" style="background:'+pc[0]+';color:'+pc[1]+'">'+esc(c ? c.name : 'Solo settimana')+'</span><button class="x" data-a="taskEdit" data-id="'+t.id+'" aria-label="Modifica">'+I.dots+'</button>', '', '', sub);
+    h += chkRow(t.done, 'data-a="taskChk" data-id="'+t.id+'"', t.text, '<span class="act wk on wsecl" style="background:'+pc[0]+';color:'+pc[1]+'">'+esc(c ? c.name : 'Solo settimana')+'</span><button class="x" data-a="taskEdit" data-id="'+t.id+'" aria-label="Modifica">'+I.dots+'</button>', '', '', sub + rb);
   });
   h += '<form class="add" data-f="taskAdd" data-cat="" data-scope="week"><input name="t" placeholder="Aggiungi impegno qui sotto…" autocomplete="off" data-focus="add-week-only"><button aria-label="Aggiungi impegno">'+I.plus+'</button></form>';
   return h + '</div>';
@@ -1435,6 +1448,24 @@ function sheetPrep(){
   b += '<div class="card"><h3>👨‍🍳 Procedimento</h3><ol class="steps">' + (pr.steps || []).map(s => '<li>'+esc(s)+'</li>').join('') + '</ol></div>';
   if (pr.note) b += '<div class="help">'+esc(pr.note)+'</div>';
   return sheetFrame('Preparazione della domenica', esc(pr.sub || ''), b);
+}
+/* giorni (da oggi in poi) in cui un impegno della settimana è stato messo nella routine */
+function routineDaysOf(id){ const td = today(); return Object.keys(S.c.days || {}).filter(d => d >= td && ((S.c.days[d] || {}).extras || []).some(e => e.from === id)).sort(); }
+function sheetToDay(id){
+  const t = S.c.tasks[id]; if (!t) return '';
+  const mo = S.wkMonth || ym(today()); const [y, m] = mo.split('-').map(Number);
+  const first = new Date(y, m-1, 1); const off = (first.getDay()+6)%7;
+  const cells = Math.ceil((off + new Date(y, m, 0).getDate())/7)*7;
+  const td = today(); const ws = viewWeek(); const days = routineDaysOf(id); const have = new Set(days);
+  let b = '<div class="mcal"><div class="cal-h"><h2>'+esc(first.toLocaleDateString('it-IT', {month:'long', year:'numeric'}))+'</h2>'+(mo !== ym(td) ? '<button class="today-b" data-a="wkMonToday">Oggi</button>' : '')+'<button class="ibtn" data-a="wkMonPrev" aria-label="Mese precedente">'+I.left+'</button><button class="ibtn" data-a="wkMonNext" aria-label="Mese successivo">'+I.right+'</button></div>';
+  b += '<div class="mwd" style="padding:0 0 4px">'+['L','M','M','G','V','S','D'].map(d => '<div>'+d+'</div>').join('')+'</div><div class="dpk">';
+  for (let i = 0; i < cells; i++){
+    const d = ymd(new Date(y, m-1, 1-off+i));
+    b += '<button class="'+(ym(d) !== mo ? 'o' : '')+(mondayOf(d) === ws ? ' wk' : '')+(d === td ? ' t' : '')+(have.has(d) ? ' on' : '')+'" data-a="dayPick" data-id="'+id+'" data-d="'+d+'"'+(d < td ? ' disabled' : '')+' aria-label="'+esc(fmt(d, {weekday:'long', day:'numeric', month:'long'}))+(have.has(d) ? ', aggiunto' : '')+'">'+parseD(d).getDate()+'</button>';
+  }
+  b += '</div></div><div class="help">'+(days.length ? 'In verde i giorni in cui l’hai messo: ritocca per toglierlo. Lo trovi in cima alla routine, poi lo trascini dove vuoi con la maniglia ⠿.' : 'Tocca il giorno: l’impegno va in cima alla routine di quel giorno, poi lo sposti tu dove vuoi. In azzurro la settimana che stai guardando.')+'</div>';
+  b += '<div class="btns" style="flex-wrap:wrap">'+days.slice(0,3).map(d => '<button class="pill ghost" data-a="openDay" data-d="'+d+'">Apri '+esc(fmt(d, {weekday:'short', day:'numeric', month:'short'}))+'</button>').join('')+'<button class="pill" data-a="sheetClose">Fatto</button></div>';
+  return sheetFrame('Aggiungi a giorno routine', esc(t.text), b);
 }
 function sheetToWeeks(id){
   const t = S.c.tasks[id]; if (!t) return '';
@@ -1886,6 +1917,7 @@ function renderSheet(force){
   else if (s.type === 'meteDet') html = sheetMeteDet(s.id);
   else if (s.type === 'meteSubs') html = sheetMeteSubs(s.id);
   else if (s.type === 'toWeeks') html = sheetToWeeks(s.id);
+  else if (s.type === 'toDay') html = sheetToDay(s.id);
   else if (s.type === 'prep') html = sheetPrep();
   else if (s.type === 'note') html = sheetNote(s);
   else if (s.type === 'folder') html = sheetFolder(s.id);
@@ -1981,6 +2013,7 @@ function guideHTML(){
     '<li><b>“Domani →”</b> sugli impegni extra non fatti, se vuoi spostarli al giorno dopo. Se li avevi messi dentro la routine, il giorno dopo restano nello stesso punto.</li>' +
     '<li><b>Dentro un giorno</b>: passa col mouse sopra una voce della routine e tocca ⋯ in fondo a destra. Puoi <b>toglierla solo da quel giorno</b> (poi “↩ Rimetti voci tolte” la riporta) oppure <b>eliminarla dalla routine</b> di tutti quei giorni.</li>' +
     '<li><b>“Domani →” su Claude lezione finanziaria, Claude lezione analisi 1 e 10 pagine libro</b>: se oggi non riesci, toccalo e la voce sparisce da oggi e domani compare due volte (quella normale + quella rimandata, con scritto “da” e il giorno).</li>' +
+    '<li><b>“+ Aggiungi a giorno routine”</b>: in Settimana, sotto ogni voce di “Altri impegni della settimana”. Si apre il calendario, tocchi il giorno e l’impegno va (in giallo) in cima alla routine di quel giorno; poi lo trascini dove vuoi. Ritocca il giorno verde per toglierlo. Le spunte in Settimana e nel giorno sono separate.</li>' +
     '<li><b>Trascinare</b>: gli <b>altri impegni</b> si possono trascinare in mezzo alle voci della routine, col mouse o dal telefono: prendili dalla maniglia ⠿ a destra e trascina (oppure tieni premuto un attimo sulla voce); vicino al bordo la pagina scorre da sola). Una linea ti mostra dove finiscono. Per riportarli sotto, trascinali nel riquadro “Altri impegni”.</li>' +
     '<li><b>Spuntare</b> routine, settimana, impegni, mete e voci dei soldi.</li>' +
     '<li><b>Aggiornare le cifre dei soldi entro il 10 di ogni mese</b> (se no il pallino diventa arancione): VF non sa quanti soldi hai. Nella Disposizione soldi tocca il riquadrino della cifra (Paghetta, Portafoglio Louis Vuitton, Carta BCC e Borsello Dior), scrivi il numero e premi Invio o tocca fuori: si salva da solo. La cifra della carta postale si guarda sull’app Poste. Per cambiare uso, dove si trova o da dove arrivano: “Modifica” sulla sezione.</li>' +
@@ -2227,7 +2260,7 @@ const A = {
     const d = S.sheet.date; const n = addDays(d, 1);
     const doc = Object.assign({done:[], extras:[]}, S.c.days[d]); const it = doc.extras.find(e => e.id === el.dataset.id); if (!it) return;
     doc.extras = doc.extras.filter(e => e.id !== it.id); put('days/'+d, doc);
-    const nd = Object.assign({done:[], extras:[]}, S.c.days[n]); nd.extras = (nd.extras || []).concat([Object.assign({id:it.id, text:it.text, done:false}, it.after != null ? {after:it.after} : {}, it.before ? {before:it.before} : {})]); put('days/'+n, nd);
+    const nd = Object.assign({done:[], extras:[]}, S.c.days[n]); nd.extras = (nd.extras || []).concat([Object.assign({id:it.id, text:it.text, done:false}, it.after != null ? {after:it.after} : {}, it.before ? {before:it.before} : {}, it.from ? {from:it.from} : {})]); put('days/'+n, nd);
     toast('Spostato a '+fmt(n, {weekday:'long', day:'numeric'})); render(true);
   },
   weekChk(el){
@@ -2254,6 +2287,17 @@ const A = {
     const fut = weekCopies(id).map(([,c]) => taskWeek(c)).sort();
     S.wkMonth = fut.length ? ym(fut[0]) : ym(today());
     openSheet({type:'toWeeks', id}); },
+  taskToDay(el){ const id = el.dataset.id; if (!S.c.tasks[id]) return;
+    const ds = routineDaysOf(id); const ws = viewWeek();
+    S.wkMonth = ym(ds[0] || (ws > today() ? ws : today()));
+    openSheet({type:'toDay', id}); },
+  dayPick(el){
+    const id = el.dataset.id; const d = el.dataset.d; const t = S.c.tasks[id]; if (!t || d < today()) return;
+    const doc = Object.assign({done:[], extras:[]}, S.c.days[d]); const ex = doc.extras || []; const nm = fmt(d, {weekday:'long', day:'numeric', month:'long'});
+    if (ex.some(e => e.from === id)){ doc.extras = ex.filter(e => e.from !== id); toast('Tolto da '+nm+' ↩'); }
+    else { doc.extras = [{id:uid(), text:t.text, done:false, after:'', from:id}].concat(ex); toast('Aggiunto a '+nm+' ✓'); }
+    put('days/'+d, doc); render(true);
+  },
   wkMove(el){
     const id = el.dataset.id; const ws = el.dataset.w; const t = S.c.tasks[id]; if (!t) return;
     weekCopies(id).forEach(([cid]) => del('tasks/'+cid));

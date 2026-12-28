@@ -42,3 +42,6 @@ Quindi:
 
 ## Studio → Oggi
 - Solo il **piano del giorno**: niente riquadro 📌 (nota del giorno) e niente riquadro 🎯 "Obiettivo minimo", in nessun giorno (tolti il 28/12/2026). I dati `nota` e `obiettivo_minimo` restano salvati; la nota si vede ancora nella scheda Piano.
+
+## Settimana → Altri impegni: "+ Aggiungi a giorno routine" (dal 28/12/2026)
+- Sotto ogni impegno non fatto c'è il tasto che apre il calendario (`sheetToDay`, `dayPick`): toccando un giorno l'impegno va in `days/<data>.extras` come **prima voce** (`after: ''`, `from: <id task>`), in giallo; poi lo posiziona Vincenzo trascinandolo. Ritoccare il giorno verde lo toglie. Le spunte in Settimana e nel giorno sono separate.

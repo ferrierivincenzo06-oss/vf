@@ -39,3 +39,6 @@ Quindi:
 - La X di un impegno fisso chiede conferma **due volte** ("Vuoi eliminare…?" poi "Sei sicuro di voler eliminare…?") prima di eliminare.
 - **Allenamento e Crescita** si spuntano **da soli** (barra e cerchietto) in base alla routine (`weekAuto`). **SPESA no**: si spunta solo a mano in Settimana ed è una cosa diversa da "CONTROLLO COSA SERVE PER SPESA" della routine: non collegarle.
 - Il tasto "🛒 Vedi spesa" sta sulla stessa riga di SPESA, a destra prima della X (non sotto).
+
+## Studio → Oggi
+- Solo il **piano del giorno**: niente riquadro 📌 (nota del giorno) e niente riquadro 🎯 "Obiettivo minimo", in nessun giorno (tolti il 28/12/2026). I dati `nota` e `obiettivo_minimo` restano salvati; la nota si vede ancora nella scheda Piano.

@@ -41,7 +41,7 @@ Quindi:
 - Il tasto "🛒 Vedi spesa" sta sulla stessa riga di SPESA, a destra prima della X (non sotto).
 
 ## Studio → Oggi
-- Solo il **piano del giorno**: niente riquadro 📌 (nota del giorno) e niente riquadro 🎯 "Obiettivo minimo", in nessun giorno (tolti il 28/12/2026). I dati `nota` e `obiettivo_minimo` restano salvati; la nota si vede ancora nella scheda Piano.
+- Piano del giorno con sopra il riquadro 📌 **nota del giorno** (rimesso il 28/12/2026 sera, chiesto da Vincenzo). Il riquadro 🎯 "Obiettivo minimo" resta **tolto**, in nessun giorno: non rimetterlo. I dati `obiettivo_minimo` restano salvati.
 
 ## Settimana → Altri impegni: "+ Aggiungi a giorno routine" (dal 28/12/2026)
 - Sotto ogni impegno non fatto c'è il tasto che apre il calendario (`sheetToDay`): toccando i giorni diventano verdi ma sono **solo scelti**; sotto compaiono **Annulla** (chiude senza cambiare niente, come la X) e **Conferma** (`dayConfirm`), che inserisce l'impegno in `days/<data>.extras` come **prima voce** (`after: ''`, `from: <id task>`), in giallo. Poi lo posiziona Vincenzo trascinandolo. Niente "Fatto", "Apri giorno" o "Posiziona…": non gli piacevano. Per toglierlo: ritoccare il giorno verde e confermare. Le spunte in Settimana e nel giorno sono separate.

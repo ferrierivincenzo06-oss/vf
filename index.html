@@ -1738,7 +1738,8 @@ function renderStOggi(){
   const sb = bl.filter(b => !b._f && (b.tipo === 'teoria' || b.tipo === 'esercizi' || b.tipo === 'lezione' || b.tipo === 'ripasso' || b.tipo === 'gruppo' || b.tipo === 'recupero'));
   h += '</div>'; /* niente barra: nello studio non si spunta (17/12) */
   if (!day.real && d >= today()) h += '<div class="help" style="margin:0 2px 10px">ℹ️ Questa è la versione del piano generale. La mattina, quando arriva il messaggio, Claude la aggiorna in base ai tuoi report.</div>';
-  /* niente riquadri 📌 nota e 🎯 obiettivo minimo in Oggi: solo il piano del giorno (28/12). La nota si legge ancora in Piano. */
+  /* 📌 nota rimessa in Oggi (28/12 sera, chiesto da Vincenzo). Il riquadro 🎯 obiettivo minimo resta tolto: non rimetterlo. */
+  if (day.nota) h += '<div class="banner"><span class="em">📌</span><div class="tx">'+esc(day.nota)+'</div></div>';
   h += '<div class="card st-day">';
   if (!bl.length) h += '<div class="empty" style="padding:14px 6px">Nessun blocco di studio previsto in questo giorno.</div>';
   bl.forEach((b, i) => {

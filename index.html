@@ -1463,8 +1463,10 @@ function sheetToDay(id){
     const d = ymd(new Date(y, m-1, 1-off+i));
     b += '<button class="'+(ym(d) !== mo ? 'o' : '')+(mondayOf(d) === ws ? ' wk' : '')+(d === td ? ' t' : '')+(have.has(d) ? ' on' : '')+'" data-a="dayPick" data-id="'+id+'" data-d="'+d+'"'+(d < td ? ' disabled' : '')+' aria-label="'+esc(fmt(d, {weekday:'long', day:'numeric', month:'long'}))+(have.has(d) ? ', aggiunto' : '')+'">'+parseD(d).getDate()+'</button>';
   }
-  b += '</div></div><div class="help">'+(days.length ? 'In verde i giorni in cui l’hai messo: ritocca per toglierlo. Lo trovi in cima alla routine, poi lo trascini dove vuoi con la maniglia ⠿.' : 'Tocca il giorno: l’impegno va in cima alla routine di quel giorno, poi lo sposti tu dove vuoi. In azzurro la settimana che stai guardando.')+'</div>';
-  b += '<div class="btns" style="flex-wrap:wrap">'+days.slice(0,3).map(d => '<button class="pill ghost" data-a="openDay" data-d="'+d+'">Apri '+esc(fmt(d, {weekday:'short', day:'numeric', month:'short'}))+'</button>').join('')+'<button class="pill" data-a="sheetClose">Fatto</button></div>';
+  b += '</div></div><div class="help">'+(days.length ? 'Già salvato ✓ Apri il giorno per spostarlo dove vuoi, oppure lascialo dov’è. Ritocca il giorno verde per toglierlo.' : 'Tocca il giorno: l’impegno va in cima alla routine di quel giorno, poi lo sposti tu dove vuoi. In azzurro la settimana che stai guardando.')+'</div>';
+  /* niente "Fatto": l'impegno è già salvato appena si tocca il giorno; senza giorni scelti si chiude con la X */
+  const top = days.every(d => S.c.days[d].extras.some(e => e.from === id && e.after === '' && !e.before));
+  if (days.length) b += '<div class="btns" style="flex-wrap:wrap">'+days.slice(0,3).map(d => '<button class="pill" data-a="openDay" data-d="'+d+'">Apri '+esc(fmt(d, {weekday:'short', day:'numeric', month:'short'}))+'</button>').join('')+'<button class="pill ghost" data-a="sheetClose">'+(top ? 'Lascia in alto' : 'Lascia così')+'</button></div>';
   return sheetFrame('Aggiungi a giorno routine', esc(t.text), b);
 }
 function sheetToWeeks(id){

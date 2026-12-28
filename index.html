@@ -2168,7 +2168,7 @@ const A = {
   essNote(){ S.essNote = !S.essNote; render(true); },
   notesPanel(){ S.notesP = !S.notesP; render(true); },
   notesClose(){ S.notesP = false; render(true); },
-  nav(el){ const v = el.dataset.v; if (v === 'mete'){ S.mete = true; S.meteAnim = true; } else { S.mete = false; S.view = v; S.editPage = null; S.folder = v === 'note' ? S.folder : null; } if (v !== 'tempo') S.side = false; render(true); },
+  nav(el){ const v = el.dataset.v; if (v === 'mete'){ S.meteAnim = !S.mete; S.mete = true; } else { S.mete = false; S.view = v; S.editPage = null; S.folder = v === 'note' ? S.folder : null; } if (v !== 'tempo') S.side = false; render(true); },
   closeMete(){ S.mete = false; render(true); },
   stTab(el){ S.stTab = el.dataset.t; S.view = 'studio'; S.mete = false; render(true); const m = $('main'); if (m) m.scrollTop = 0; },
   stPrev(){ S.stDate = addDays(S.stDate || today(), -1); S.stLez = false; render(true); },

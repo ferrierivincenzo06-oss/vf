@@ -292,7 +292,7 @@ body.tdrag *{cursor:grabbing!important}
 .grp + .grp{margin-top:6px;padding-top:6px;border-top:2px dashed var(--line)}
 .grp.tt,.grp + .grp.tt{margin-top:16px;padding-top:0;border-top:0}
 /* routine del giorno: cornice unica attorno alle 4 fasce della giornata */
-.dayframe{border:2px solid #0B5F77;border-radius:20px;padding:10px;margin:12px -8px 0}
+.dayframe{border:4px solid #0B5F77;border-radius:22px;padding:10px;margin:12px -8px 0}
 .dayframe .grp.tt:first-child{margin-top:0}
 .grp-t{display:flex;align-items:center;gap:12px;font-family:'VF Head',Impact,sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.6px;font-size:17px;line-height:1.2;color:#0B5F77;margin:0 0 4px}
 .grp-t::before,.grp-t::after{content:'';flex:1;border-top:2px dashed #BFDDE6}
@@ -694,7 +694,7 @@ html.cl{--violet:#066C8B;--pink:#0E8FB3;--bg:#A3D3E5;--soft:#D3EAF2;--line:#C6DC
 /* giorno: tinta leggera per ogni fascia */
 :where(html.cl) .sheet-h h2{color:var(--deep)}
 :where(html.cl) .sheet .grp.tt{margin:12px -8px 0;padding:10px 10px 4px;border-radius:16px;background:var(--gb,#F1F8FB)}
-:where(html.cl) .dayframe{border-color:var(--edge);padding:8px;border-radius:22px}
+:where(html.cl) .dayframe{border:5px solid var(--deep);padding:8px;border-radius:26px;background:#B9DCEA;box-shadow:0 4px 12px rgba(10,50,70,.22);margin:14px -10px 0}
 :where(html.cl) .sheet .dayframe .grp.tt{margin:8px 0 0}
 :where(html.cl) .sheet .dayframe .grp.tt:first-child{margin-top:0}
 :where(html.cl) .sheet .grp.tt .grp-t{color:var(--gc,var(--deep))}
@@ -1740,7 +1740,7 @@ function renderStOggi(){
   if (!day){
     const wd = parseD(d).getDay();
     h += '<div class="empty" style="padding:14px 6px">'+(off ? '🧳 '+esc(off)+': niente studio.' : 'Nessun blocco di studio previsto in questo giorno.')+'</div></div>';
-    return h + stProgressCard();
+    return h;
   }
   const bl = day.blocchi || [];
   const sb = bl.filter(b => !b._f && (b.tipo === 'teoria' || b.tipo === 'esercizi' || b.tipo === 'lezione' || b.tipo === 'ripasso' || b.tipo === 'gruppo' || b.tipo === 'recupero'));
@@ -1770,7 +1770,7 @@ function renderStOggi(){
     const r = typeof day.report === 'string' ? day.report : (day.report.testo || '');
     h += '<div class="card"><h3>📝 Il tuo report</h3><div class="rt">'+esc(r)+'</div>'+(day.report.feedback ? '<div class="help" style="margin-top:8px"><b>Claude:</b> '+esc(day.report.feedback)+'</div>' : '')+'</div>';
   } else if (d <= today()) h += '<div class="card st-rep"><b>📝 Report di fine giornata</b><div class="help" style="margin:4px 0 0">Scrivi due righe a Claude nella chat del progetto <b>Studio</b>: cosa hai fatto, cosa no. Claude segna i blocchi e, se serve, sposta il resto nei margini.</div></div>';
-  return h + stProgressCard();
+  return h; /* tolte da Oggi le barre "Avanzamento · Fase 1" (stProgressCard, 29/12/2026, chiesto da Vincenzo): non rimetterle */
 }
 const ST_AN_TOT = 22;
 function stAnalisiDone(){

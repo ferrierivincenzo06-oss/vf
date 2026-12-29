@@ -291,6 +291,9 @@ body.tdrag *{cursor:grabbing!important}
 .rtmenu .pill{padding:7px 12px;font-size:12.5px}
 .grp + .grp{margin-top:6px;padding-top:6px;border-top:2px dashed var(--line)}
 .grp.tt,.grp + .grp.tt{margin-top:16px;padding-top:0;border-top:0}
+/* routine del giorno: cornice unica attorno alle 4 fasce della giornata */
+.dayframe{border:2px solid #0B5F77;border-radius:20px;padding:10px;margin:12px -8px 0}
+.dayframe .grp.tt:first-child{margin-top:0}
 .grp-t{display:flex;align-items:center;gap:12px;font-family:'VF Head',Impact,sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.6px;font-size:17px;line-height:1.2;color:#0B5F77;margin:0 0 4px}
 .grp-t::before,.grp-t::after{content:'';flex:1;border-top:2px dashed #BFDDE6}
 .chk .dash{flex:none;width:24px;height:24px;display:grid;place-items:center}
@@ -691,6 +694,9 @@ html.cl{--violet:#066C8B;--pink:#0E8FB3;--bg:#A3D3E5;--soft:#D3EAF2;--line:#C6DC
 /* giorno: tinta leggera per ogni fascia */
 :where(html.cl) .sheet-h h2{color:var(--deep)}
 :where(html.cl) .sheet .grp.tt{margin:12px -8px 0;padding:10px 10px 4px;border-radius:16px;background:var(--gb,#F1F8FB)}
+:where(html.cl) .dayframe{border-color:var(--edge);padding:8px;border-radius:22px}
+:where(html.cl) .sheet .dayframe .grp.tt{margin:8px 0 0}
+:where(html.cl) .sheet .dayframe .grp.tt:first-child{margin-top:0}
 :where(html.cl) .sheet .grp.tt .grp-t{color:var(--gc,var(--deep))}
 :where(html.cl) .grp-t::before,:where(html.cl) .grp-t::after{border-top:1.5px solid currentColor;opacity:.4}
 :where(html.cl) .sheet .grp.tt .chk + .chk{border-top-color:rgba(20,70,90,.08)}
@@ -1954,7 +1960,11 @@ function sheetDay(date){
   b += '<div class="card dropzone" data-zone="routine"><h3>Routine del giorno</h3>'+progress(st.done, st.total);
   let gi = 0;
   b += extAt('');
+  /* cornice unica attorno a Mattina, Giornata, Pomeriggio e cena, Sera (29/12/2026); Tutto il giorno e No distrazioni restano fuori */
+  const inFrame = g => /^(mattina|giornata|pomeriggio|cena|sera)\b/.test(strip(String(g.title || '').toLowerCase()));
+  let fr = false;
   groups.forEach(g => {
+    if (inFrame(g) !== fr){ fr = !fr; b += fr ? '<div class="dayframe">' : '</div>'; }
     b += '<div class="grp'+(g.title ? ' tt f-'+strip(g.title.toLowerCase()).split(/[^a-z]+/)[0] : '')+'">' + (g.title ? '<div class="grp-t">'+esc(g.title)+'</div>' : '');
     g.items.forEach(it => {
       const i = gi++;
@@ -1969,6 +1979,7 @@ function sheetDay(date){
     });
     b += '</div>';
   });
+  if (fr) b += '</div>';
   if (!groups.length && !placed.length) b += '<div class="empty">Routine vuota per questo giorno.</div>';
   const hid = doc.hidden || [];
   b += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px">' + (hid.length ? '<button class="mini" data-a="rtUnhide">↩ Rimetti voci tolte ('+hid.length+')</button>' : '<span></span>') + '<button class="mini" data-a="routineEdit">✏️ Modifica routine</button></div></div>';

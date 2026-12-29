@@ -45,3 +45,6 @@ Quindi:
 
 ## Settimana → Altri impegni: "+ Aggiungi a giorno routine" (dal 28/12/2026)
 - Sotto ogni impegno non fatto c'è il tasto che apre il calendario (`sheetToDay`): toccando i giorni diventano verdi ma sono **solo scelti**; sotto compaiono **Annulla** (chiude senza cambiare niente, come la X) e **Conferma** (`dayConfirm`), che inserisce l'impegno in `days/<data>.extras` come **prima voce** (`after: ''`, `from: <id task>`), in giallo. Poi lo posiziona Vincenzo trascinandolo. Niente "Fatto", "Apri giorno" o "Posiziona…": non gli piacevano. Per toglierlo: ritoccare il giorno verde e confermare. Le spunte in Settimana e nel giorno sono separate.
+
+## Routine del giorno: cornice (dal 29/12/2026)
+- Mattina, Giornata, Pomeriggio e cena e Sera stanno dentro **un'unica cornice** (`.dayframe` in `sheetDay`), ognuna col suo riquadro colorato. "Tutto il giorno" e "No distrazioni" restano **fuori**, sotto.
